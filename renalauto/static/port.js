@@ -355,25 +355,31 @@
     svg.querySelector('.t-trucks').appendChild(g);
     return g;
   }
-  function truck() {  // проезжающий автовоз без остановки
+  function truck() {  // проезжающий автовоз без остановки (до ворот терминала Владивостока)
     if (!L.truck || reduce.matches || document.hidden) return;
-    const g = makeTruck(null);
+    const g = makeTruck(null), endX = L.vlad ? L.vlad - 24 : L.W + 260;
     g.querySelector('[data-free]')?.setAttribute('opacity', '1');
-    g.animate([{transform: `translate(-260px, ${L.truck}px)`}, {transform: `translate(${L.W + 260}px, ${L.truck}px)`}], {duration: 14000, easing: 'linear'})
-      .onfinish = () => g.remove();
+    const anim = g.animate([
+      {transform: `translate(-180px, ${L.truck}px)`, opacity: 1, offset: 0},
+      {transform: `translate(${endX - 40}px, ${L.truck}px)`, opacity: 1, offset: 0.9},
+      {transform: `translate(${endX}px, ${L.truck}px)`, opacity: 0, offset: 1},
+    ], {duration: 10500, easing: 'linear'});
+    anim.onfinish = () => g.remove();
   }
-  // Машина из Китая уезжает только автовозом: он подъезжает по дороге, машина заезжает на прицеп, автовоз уходит.
-  // На телефоне автовоза нет — машина уезжает по проезду наверх, через ворота.
+  // Машина из Китая уезжает автовозом: он подъезжает по верхней трассе, машина заезжает на прицеп, автовоз доходит до терминала Владивостока.
   function truckPickup(car, done) {
     const end = L.slots[car.slot].ramp.at(-1);
-    const gone = () => { occupied[car.slot] = null; remove(car); done && done(); };
+    const releaseSlot = () => { occupied[car.slot] = null; remove(car); };
     if (!L.truck || reduce.matches) {
-      drive(car, [end, [end[0], -60]], 'out', gone);
+      drive(car, [end, [end[0], -60]], 'out', () => { releaseSlot(); done && done(); });
       return;
     }
     // автовоз встаёт так, чтобы первое место на прицепе оказалось напротив въездной полосы
-    const g = makeTruck(null), stop = end[0] + 13 * truckK(), from = `translate(-260px, ${L.truck}px)`, at = `translate(${stop}px, ${L.truck}px)`;
-    g.animate([{transform: from}, {transform: at}], {duration: 4600, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards'}).onfinish = () => {
+    const g = makeTruck(null), stop = end[0] + 13 * truckK();
+    const startX = Math.max(-120, stop - 380), endX = L.vlad ? L.vlad - 20 : L.W + 220;
+    const from = `translate(${startX}px, ${L.truck}px)`, at = `translate(${stop}px, ${L.truck}px)`;
+    g.animate([{transform: from}, {transform: at}], {duration: 2100, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards'}).onfinish = () => {
+      if (!cars.has(car.d.key)) { g.remove(); return; }
       drive(car, [end, [end[0], L.truck]], 'board', () => {
         car.g.classList.add('boarding');
         g.querySelector('[data-free]')?.remove();  // первое место на прицепе ждало эту машину
@@ -382,9 +388,13 @@
         mine.setAttribute('transform', onDeck(0));
         mine.innerHTML = carShape(car.d);
         g.querySelector('.truck-in').insertBefore(mine, g.querySelector('.cab'));
-        setTimeout(gone, 400);
-        g.animate([{transform: at}, {transform: `translate(${L.W + 260}px, ${L.truck}px)`}], {duration: 6500, easing: 'cubic-bezier(.5,0,.8,.6)', delay: 600, fill: 'forwards'})
-          .onfinish = () => g.remove();
+        setTimeout(releaseSlot, 320);
+        g.animate([
+          {transform: at, opacity: 1, offset: 0},
+          {transform: `translate(${endX - 30}px, ${L.truck}px)`, opacity: 1, offset: 0.88},
+          {transform: `translate(${endX}px, ${L.truck}px)`, opacity: 0, offset: 1},
+        ], {duration: 3600, easing: 'cubic-bezier(.4,0,.6,1)', delay: 350, fill: 'forwards'})
+          .onfinish = () => { g.remove(); done && done(); };
       });
     };
   }
@@ -879,7 +889,7 @@
         } else {
           routeAt(0.5);
           emitRouteStage(d, 'шаг 03: автовозом через границу в Уссурийск и Владивосток', false);
-          truckPickup(car, () => { setTimeout(done, reduce.matches ? 0 : 3400); });
+          truckPickup(car, done);
         }
       }));
     }, reduce.matches ? 0 : 600);
