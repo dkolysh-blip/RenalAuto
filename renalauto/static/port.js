@@ -1470,11 +1470,11 @@
     const custRub = custSum ? rub(Math.round(custSum / 1000) * 1000) : null;
     const feeRub = byK.fee ? rub(byK.fee) : '50 000';
     const breakdown = d.turnkey && carRub
-      ? `<span class="lr-breakdown">Авто ${carRub} ₽${custRub ? ` + пошлина и сборы ${custRub} ₽` : ''} + комиссия до ${feeRub} ₽</span>`
+      ? `<span class="lr-breakdown">Машина ${carRub} ₽${custRub ? ` · таможня и утиль ${custRub} ₽` : ''} · комиссия до ${feeRub} ₽</span>`
       : '';
     const sub = [d.mileage && `${esc(d.mileage)} км`, d.cc && `${(d.cc / 1000).toFixed(1).replace('.', ',')} л`, d.fuel && esc(d.fuel.toLowerCase())].filter(Boolean).join(' · ');
     const price = d.turnkey
-      ? `≈ ${rub(Math.round(d.turnkey / 1e4) * 1e4)} ₽ <em>под ключ во Владивостоке</em>`
+      ? `≈ ${rub(Math.round(d.turnkey / 1e4) * 1e4)} ₽ <em>с растаможкой во Владивостоке</em>`
       : d.price ? `≈ ${esc(d.price)} ₽ <em>на площадке</em>` : '<em>цену посчитает менеджер</em>';
     el.innerHTML = `<a class="lr-ph" href="${esc(d.path || '#')}" data-goal="rail_click">
         <img src="${esc(d.photo)}" alt="${esc(label(d))}" loading="lazy" decoding="async">
@@ -1489,7 +1489,7 @@
           ${breakdown}
         </div>
         <div class="lr-acts">
-          <button type="button" class="btn lr-want" data-rail-want="${esc(d.key)}" data-goal="rail_want">Рассчитать с доставкой</button>
+          <button type="button" class="btn lr-want" data-rail-want="${esc(d.key)}" data-goal="rail_want">Рассчитать</button>
           <a class="lr-more" href="${esc(d.path || '#')}" data-goal="rail_click">Подробнее →</a>
         </div>
       </div>`;

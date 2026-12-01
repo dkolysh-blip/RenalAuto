@@ -13,35 +13,35 @@
     <div class="offer-main">
       <div class="hero-trust-pill">
         <span class="htp-dot"></span>
-        <span>Работаем по агентскому договору · {{ company_legal_name or company }}{% if company_inn %} (ИНН {{ company_inn }}){% endif %}</span>
+        <span>Работаем по договору · {{ company_legal_name or company }}{% if company_inn %}, ИНН {{ company_inn }}{% endif %}</span>
       </div>
-      <h1>{% if matched %}Привезём <em>{{ matched }}</em> из Кореи и Китая{% else %}Проверенные авто из <em>Кореи</em> и <em>Китая</em> с расчётом под ключ{% endif %}</h1>
-      <p class="hero-sub">Прямая выгрузка с площадок Encar и Dongchedi. Сразу считаем таможню, льготный утильсбор и доставку до Владивостока. Страховую историю и VIN проверяем до оплаты инвойса.</p>
+      <h1>{% if matched %}Привезём <em>{{ matched }}</em> из Кореи и Китая{% else %}Машины из <em>Кореи</em> и <em>Китая</em> с ценой во Владивостоке{% endif %}</h1>
+      <p class="hero-sub">Живые объявления с корейских и китайских площадок. Сразу показываем цену с таможней и утильсбором, а до оплаты проверяем страховую историю и кузов.</p>
       <div class="h2-cta">
-        <button type="button" class="btn" data-lead-open data-goal="hero_cta">Рассчитать авто под мой бюджет <span aria-hidden="true">→</span></button>
-        <a class="btn ghost" href="#lenta" data-goal="hero_cars">Смотреть живые объявления ↓</a>
+        <button type="button" class="btn" data-lead-open data-goal="hero_cta">Рассчитать машину <span aria-hidden="true">→</span></button>
+        <a class="btn ghost" href="#lenta" data-goal="hero_cars">Смотреть объявления ↓</a>
       </div>
-      <p class="h2-note">Бесплатный расчёт в Telegram, MAX или по телефону за 15 минут · без спама и навязывания.</p>
+      <p class="h2-note">Расчёт бесплатный. Пришлём расклад в Telegram или MAX без лишних звонков.</p>
     </div>
     <ul class="h2-facts" aria-label="Коротко о нас">
-      {% if base_total %}<li><b>{{ fmt(base_total) }}</b><span>проходных авто в базе — фильтр по утильсбору и таможне РФ</span></li>{% endif %}
-      <li><b>до {{ fmt(deal.fee) }} ₽</b><span>фиксированная комиссия по договору — все чеки и инвойсы открыты</span></li>
-      <li><b>до {{ deal.delivery_weeks }} недель</b><span>срок доставки с растаможкой и ЭПТС во Владивостоке</span></li>
-      {% if offices|length > 1 %}<li><b>{{ offices|length }} офиса в РФ</b><span>{{ offices|map(attribute='city')|join(' · ') }} — личный приём</span></li>
-      {% else %}<li><b>Договор</b><span>с юрлицом РФ, полная финансовая отчётность</span></li>{% endif %}
+      {% if base_total %}<li><b>{{ fmt(base_total) }}</b><span>машин в базе — все проходят под льготный утильсбор</span></li>{% endif %}
+      <li><b>до {{ fmt(deal.fee) }} ₽</b><span>наша комиссия за машину — не процент от её цены</span></li>
+      <li><b>до {{ deal.delivery_weeks }} недель</b><span>от выкупа до Владивостока с таможней и ЭПТС</span></li>
+      {% if offices|length > 1 %}<li><b>{{ offices|length }} офиса</b><span>{{ offices|map(attribute='city')|join(' и ') }} — можно прийти лично</span></li>
+      {% else %}<li><b>Договор</b><span>с юрлицом, отчёт и чеки по каждой трате</span></li>{% endif %}
     </ul>
   </div>
 
   <div class="port-stage">
     <form class="port-filter" data-port-filter aria-label="Подбор машин">
-      <button type="button" class="pf-toggle" data-pf-toggle aria-expanded="false"><span>Фильтр по бюджету, стране, году и марке</span><i aria-hidden="true">▾</i></button>
+      <button type="button" class="pf-toggle" data-pf-toggle aria-expanded="false"><span>Подобрать по бюджету, году и марке</span><i aria-hidden="true">▾</i></button>
       <div class="pf-field pf-budget"><label for="pf-budget">Бюджет с растаможкой <b data-pf-budget-out>любой</b></label>
         <input id="pf-budget" type="range" min="1000000" max="6000000" step="250000" value="6000000" data-pf-budget aria-valuetext="любой">
         <input type="hidden" name="budget" value="">
         <div class="pf-quick" role="group" aria-label="Быстрый выбор бюджета">{% for v, t in [(1500000, '1,5'), (2000000, '2'), (3000000, '3'), (6000000, 'любой')] %}<button type="button" data-pf-quick="{{ v }}">{{ t }}{% if v < 6000000 %}<span class="u"> млн</span>{% endif %}</button>{% endfor %}</div></div>
       <div class="pf-field"><label for="pf-country">Откуда</label>
         <select id="pf-country" name="country"><option value="">Корея и Китай</option><option value="KR">Корея</option><option value="CN">Китай</option></select></div>
-      <div class="pf-field"><label for="pf-year">Год выпуска</label>
+      <div class="pf-field"><label for="pf-year">Год</label>
         <select id="pf-year" name="year_from"><option value="">Любой</option>{% for y in [2024, 2023, 2022, 2021, 2020, 2018, 2015] %}<option value="{{ y }}">от {{ y }}</option>{% endfor %}</select></div>
       <div class="pf-field"><label for="pf-make">Марка</label>
         <select id="pf-make" name="make"><option value="">Все марки</option></select></div>
@@ -54,9 +54,9 @@
     {% if stock %}
     <section class="lot-rail stock" id="nalichie" aria-labelledby="stock-title">
       <div class="lr-head">
-        <div><span class="lr-eb own">Уже выкуплены компанией</span>
+        <div><span class="lr-eb own">Уже выкуплены</span>
           <h2 id="stock-title">В наличии и в пути — можно забронировать</h2></div>
-        <p>Эти автомобили уже проверены и выкуплены нами. Вы экономите время на поиске и ожидании погрузки.</p>
+        <p>Эти машины мы уже проверили и купили. Не нужно ждать поиска и очереди на погрузку.</p>
       </div>
       <div class="st-track" data-stock>
         {% for c in stock %}
@@ -70,7 +70,7 @@
             <b>{{ c.title }}{% if c.year %}, {{ c.year }}{% endif %}</b>
             <small>{{ 'Из Кореи' if c.country == 'KR' else 'Из Китая' }}{% if c.mileage_km is not none %} · {{ fmt(c.mileage_km) }} км{% endif %}{% if c.engine %} · {{ c.engine }}{% endif %}</small>
             {% if c.note %}<p>{{ c.note }}</p>{% endif %}
-            <div class="st-price">{% if c.price_rub %}{{ fmt(c.price_rub) }} ₽ <span>Во Владивостоке, с растаможкой</span>{% else %}<span>Точную цену с растаможкой и дату прибытия пришлёт менеджер</span>{% endif %}</div>
+            <div class="st-price">{% if c.price_rub %}{{ fmt(c.price_rub) }} ₽ <span>Во Владивостоке, с растаможкой</span>{% else %}<span>Цену с растаможкой и дату прихода назовёт менеджер</span>{% endif %}</div>
             <button type="button" class="btn st-go" data-stock-lead="{{ c.title }}{% if c.year %} {{ c.year }}{% endif %}{% if c.price_rub %} · {{ fmt(c.price_rub) }} ₽{% endif %}" data-goal="stock_lead">{% if c.price_rub %}Забронировать{% else %}Узнать цену и забронировать{% endif %}</button>
           </div>
         </article>
@@ -83,10 +83,10 @@
     {% if rail %}
     <section class="lot-rail showcase" id="lenta" aria-labelledby="rail-title">
       <div class="lr-head">
-        <div><span class="lr-eb">Прямой эфир площадок Encar и Dongchedi</span>
-          <h2 id="rail-title">Реальные объявления с расчётом растаможки</h2></div>
+        <div><span class="lr-eb">Свежие объявления с Encar и Dongchedi</span>
+          <h2 id="rail-title">Машины в продаже сейчас</h2></div>
         <div class="lr-head-links">
-          <a class="lr-all" href="/cars" data-view-link="/cars" data-goal="rail_all">Открыть полный каталог ({{ fmt(base_total) if base_total else 'все' }}) →</a>
+          <a class="lr-all" href="/cars" data-view-link="/cars" data-goal="rail_all">Весь каталог ({{ fmt(base_total) if base_total else 'все' }}) →</a>
         </div>
       </div>
       <div class="lr-track lr-grid" data-rail>
@@ -104,13 +104,13 @@
             <a class="lr-title" href="{{ c.path }}" data-goal="rail_click"><b>{{ c.title }}{% if c.year %}, {{ c.year }}{% endif %}</b></a>
             <small class="lr-sub">{% if c.mileage %}{{ c.mileage }} км{% endif %}{% if c.cc %} · {{ (c.cc / 1000)|round(1)|replace('.', ',') }} л{% endif %}{% if c.fuel %} · {{ c.fuel|lower }}{% endif %}</small>
             <div class="lr-price-box">
-              <span class="lr-price">{% if c.turnkey %}≈ {{ fmt(c.turnkey|round(-4)) }} ₽ <em>под ключ во Владивостоке</em>{% elif c.price %}≈ {{ c.price }} ₽ <em>на площадке</em>{% else %}<em>цену посчитает менеджер</em>{% endif %}</span>
+              <span class="lr-price">{% if c.turnkey %}≈ {{ fmt(c.turnkey|round(-4)) }} ₽ <em>с растаможкой во Владивостоке</em>{% elif c.price %}≈ {{ c.price }} ₽ <em>на площадке</em>{% else %}<em>цену посчитает менеджер</em>{% endif %}</span>
               {% if c.turnkey and by_k.get('car') %}
-              <span class="lr-breakdown">Авто {{ fmt((by_k['car'] / 1000)|round|int * 1000) }} ₽{% if customs_rub %} + пошлина и сборы {{ fmt((customs_rub / 1000)|round|int * 1000) }} ₽{% endif %} + комиссия до {{ fmt(deal.fee) }} ₽</span>
+              <span class="lr-breakdown">Машина {{ fmt((by_k['car'] / 1000)|round|int * 1000) }} ₽{% if customs_rub %} · таможня и утиль {{ fmt((customs_rub / 1000)|round|int * 1000) }} ₽{% endif %} · комиссия до {{ fmt(deal.fee) }} ₽</span>
               {% endif %}
             </div>
             <div class="lr-acts">
-              <button type="button" class="btn lr-want" data-rail-want="{{ c.key }}" data-goal="rail_want">Рассчитать с доставкой</button>
+              <button type="button" class="btn lr-want" data-rail-want="{{ c.key }}" data-goal="rail_want">Рассчитать</button>
               <a class="lr-more" href="{{ c.path }}" data-goal="rail_click" title="Все фото, проверка VIN и расклад">Подробнее →</a>
             </div>
           </div>
@@ -123,15 +123,15 @@
     {# Встроенный быстрый подбор под бюджет в 1 клик #}
     <div class="quick-pick">
       <div class="qp-text">
-        <b>Не нашли нужную комплектацию или цвет?</b>
-        <span>Выберите ваш бюджет — менеджер пришлёт 3 проверенных варианта с расчётом пошлины и отчётом по ДТП в Telegram или MAX.</span>
+        <b>Не хочется листать тысячи объявлений?</b>
+        <span>Выберите бюджет — найдём 3 живые машины с целым кузовом и пришлём полный расклад цены в Telegram или MAX.</span>
       </div>
       <div class="qp-btns" role="group" aria-label="Подбор по бюджету">
         <button type="button" data-hq="1500000">до 1,5 млн ₽</button>
         <button type="button" data-hq="2000000">до 2 млн ₽</button>
         <button type="button" data-hq="2500000">до 2,5 млн ₽</button>
         <button type="button" data-hq="3500000">до 3,5 млн ₽</button>
-        <button type="button" class="qp-cta" data-lead-open data-goal="qp_cta">Индивидуальный подбор →</button>
+        <button type="button" class="qp-cta" data-lead-open data-goal="qp_cta">Свой запрос →</button>
       </div>
     </div>
 
@@ -139,8 +139,8 @@
     <div class="terminal-compact-wrap">
       <div class="tc-head">
         <div>
-          <span class="lr-eb">Интерактивное табло терминала</span>
-          <h3>Нажмите на любую машину на стоянке — покажем расклад пошлины и маршрут доставки</h3>
+          <span class="lr-eb">Схема стоянки</span>
+          <h3>Новые объявления заезжают сюда в реальном времени — нажмите на машину, чтобы открыть расклад цены</h3>
         </div>
         {{ view_switch('lot') }}
       </div>
@@ -158,29 +158,29 @@
     </div>
     <ul class="sr-only">{% for v in cars[:12] %}<li><a href="{{ v.path }}">{{ v.title }}</a></li>{% endfor %}</ul>
 
-    {# путь машины: 5 прозрачных этапов с финансовыми гарантиями #}
+    {# путь машины: 5 понятных шагов #}
     <section class="track route2" id="route" data-route data-mode="kr" aria-labelledby="track-title">
       {% set route = {
         "kr": {"title": "Из Кореи — до " ~ deal.delivery_weeks ~ " недель до Владивостока",
           "geo": [["Корея · Пусан", 0, 32, ""], ["Японское море · ≈ 1 000 км", 33, 34, "sea"], ["Россия", 68, 32, ""]], "sea": [30, 40],
           "steps": [
-          {"photo": "busan", "title": "Подбор и проверка", "place": "Корея · до " ~ deal.pick_days ~ " дней", "do": "Ищем авто, проверяем страховую историю CarHistory и толщиномер", "get": "Фото, видео и отчёт", "money": "Не подобрали за " ~ deal.pick_days ~ " дней — 100% возврат предоплаты по договору"},
-          {"photo": "busan-cranes", "title": "Бронь и инвойс", "place": "Пусан", "do": "Бронируем авто и оформляем прямой инвойс на ваше имя", "get": "Счёт от продавца", "money": "Бронь " ~ fmt(deal.deposit) ~ " ₽ возвращается сразу после оплаты автомобиля"},
-          {"photo": "ship", "title": "Паром до РФ", "place": "Пусан → Владивосток", "do": "Страхуем и доставляем морем на судне-автовозе", "get": "Фото и видео погрузки", "money": "Фрахт и расходы по Корее — строго по чекам без накруток"},
-          {"photo": "vlad", "title": "Таможня и лаборатория", "place": "Владивосток", "do": "Оформляем таможню на вас, проходим СБКТС и выпускаем ЭПТС", "get": "Все документы для учёта в ГИБДД", "money": "Пошлина и льготный утильсбор — оплата по официальным квитанциям ФТС"},
-          {"photo": "keys", "title": "Выдача или автовоз", "place": "ваш город или Владивосток", "do": "Передаём ключи лично в офисе или отправляем автовозом/ЖД по РФ", "get": "Машину, документы и отчёт по расходам", "money": "Фиксированная комиссия до " ~ fmt(deal.fee) ~ " ₽ — не зависит от цены машины"}]},
+          {"photo": "busan", "title": "Подбор и осмотр", "place": "Корея · до " ~ deal.pick_days ~ " дней", "do": "Ищем машину, проверяем страховую историю и снимаем видеоосмотр с толщиномером", "get": "Фото, видео и отчёт", "money": "Не найдём за " ~ deal.pick_days ~ " дней — вернём предоплату за подбор полностью"},
+          {"photo": "busan-cranes", "title": "Бронь и оплата", "place": "Пусан", "do": "Бронируем машину за вами и готовим инвойс на ваше имя для оплаты через банк", "get": "Счёт от продавца", "money": "Бронь " ~ fmt(deal.deposit) ~ " ₽ возвращаем сразу после оплаты машины"},
+          {"photo": "ship", "title": "Морем во Владивосток", "place": "Пусан → Владивосток", "do": "Грузим на паром-автовоз и присылаем фото с погрузки", "get": "Фото и видео погрузки", "money": "Доставка — строго по чекам без наценок"},
+          {"photo": "vlad", "title": "Таможня и документы", "place": "Владивосток", "do": "Растаможиваем сразу на вас, проходим лабораторию (СБКТС) и оформляем ЭПТС", "get": "Все документы для учёта в ГИБДД", "money": "Пошлина и утильсбор — по официальным квитанциям таможни"},
+          {"photo": "keys", "title": "Ключи у вас", "place": "ваш город или Владивосток", "do": "Отдаём машину во Владивостоке или отправляем автовозом в ваш город", "get": "Машину, документы и отчёт по расходам", "money": "Наша комиссия — до " ~ fmt(deal.fee) ~ " ₽, не процент от цены"}]},
         "cn": {"title": "Из Китая — до " ~ deal.delivery_weeks ~ " недель до Владивостока",
           "geo": [["Китай", 0, 32, ""], ["Граница · ≈ 700 км по дороге", 33, 34, ""], ["Россия", 68, 32, ""]], "sea": [0, 0],
           "steps": [
-          {"photo": "suifenhe", "title": "Подбор и выездной осмотр", "place": "Китай · до " ~ deal.pick_days ~ " дней", "do": "Проверяем дилерскую историю (查博士), кузов и диагностику блоков", "get": "Фото, видео и отчёт", "money": "Не подобрали за " ~ deal.pick_days ~ " дней — 100% возврат предоплаты по договору"},
-          {"photo": "truck-cn-near", "title": "Бронь и выкуп", "place": "Китай", "do": "Бронируем и выкупаем автомобиль с экспортной лицензией на ваше имя", "get": "Счёт от продавца", "money": "Бронь " ~ fmt(deal.deposit) ~ " ₽ возвращается сразу после оплаты автомобиля"},
-          {"photo": "truck-cn", "title": "Экспорт и граница", "place": "Суйфэньхэ → Уссурийск / Владивосток", "do": "Доставляем автовозом через таможенный переход", "get": "Фото и видео на этапах", "money": "Логистика и экспортное оформление — строго по факту с чеками"},
-          {"photo": "vlad", "title": "Таможня и лаборатория", "place": "Владивосток / Уссурийск", "do": "Растаможиваем на вас, оформляем СБКТС и действующий ЭПТС", "get": "Все документы для учёта в ГИБДД", "money": "Пошлина и льготный утильсбор — оплата по официальным квитанциям ФТС"},
-          {"photo": "keys", "title": "Выдача или автовоз", "place": "ваш город или Владивосток", "do": "Передаём ключи в офисе или отправляем автовозом в ваш регион", "get": "Машину, документы и отчёт по расходам", "money": "Фиксированная комиссия до " ~ fmt(deal.fee) ~ " ₽ — не зависит от цены машины"}]}
+          {"photo": "suifenhe", "title": "Подбор и осмотр", "place": "Китай · до " ~ deal.pick_days ~ " дней", "do": "Проверяем дилерскую историю, снимаем подробный видеоосмотр кузова и салона", "get": "Фото, видео и отчёт", "money": "Не найдём за " ~ deal.pick_days ~ " дней — вернём предоплату за подбор полностью"},
+          {"photo": "truck-cn-near", "title": "Бронь и выкуп", "place": "Китай", "do": "Бронируем машину, оформляем экспортные документы и инвойс на ваше имя", "get": "Счёт от продавца", "money": "Бронь " ~ fmt(deal.deposit) ~ " ₽ возвращаем сразу после оплаты машины"},
+          {"photo": "truck-cn", "title": "Автовозом через границу", "place": "Суйфэньхэ → Уссурийск / Владивосток", "do": "Везём автовозом через таможенный переход, присылаем фото на этапах", "get": "Фото и видео на этапах", "money": "Доставка — строго по чекам без наценок"},
+          {"photo": "vlad", "title": "Таможня и документы", "place": "Владивосток / Уссурийск", "do": "Растаможиваем на вас, проходим лабораторию (СБКТС) и оформляем ЭПТС", "get": "Все документы для учёта в ГИБДД", "money": "Пошлина и утильсбор — по официальным квитанциям таможни"},
+          {"photo": "keys", "title": "Ключи у вас", "place": "ваш город или Владивосток", "do": "Отдаём машину лично или ставим на автовоз до вашего города", "get": "Машину, документы и отчёт по расходам", "money": "Наша комиссия — до " ~ fmt(deal.fee) ~ " ₽, не процент от цены"}]}
       } %}
       {% set ic = {'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'buy': '<path d="M4 7h16l-1.5 9h-13z"/><path d="M8 7V5h8v2M9 11v2M15 11v2"/>', 'ship': '<path d="M3 15h18l-2.5 4.5h-13z"/><path d="M6 15V9h12v6M10 9V5h4v4"/>', 'truck': '<path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3v3h-7"/><circle cx="6.5" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/>', 'docs': '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>', 'keys': '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/>'} %}
       <div class="r2-head">
-        <div><span class="tk-eb">Прозрачная сделка по этапам</span>
+        <div><span class="tk-eb">Как везём</span>
           <h2 id="track-title"><span data-mode-text="kr">{{ route.kr.title }}</span><span data-mode-text="cn">{{ route.cn.title }}</span></h2>
           <p class="tk-car" data-route-car aria-live="polite"></p></div>
         <div class="tk-tabs" role="group" aria-label="Откуда везём">
