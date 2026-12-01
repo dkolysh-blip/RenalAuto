@@ -447,13 +447,13 @@
     const fullPts = [...rampPts];
     if (L.vlad) {
       if (car.d.country === 'CN') {
-        fullPts.push([L.vlad - 14, end[1]]);
+        fullPts.push([L.vlad - 16, end[1]], [L.vlad - 16, 175]);
       } else {
         const seaY = L.ship ? L.ship.y + L.ship.h * 0.45 : end[1] + 36;
-        fullPts.push([end[0], seaY], [L.vlad - 14, seaY]);
+        fullPts.push([end[0], seaY], [L.vlad - 36, seaY], [L.vlad - 16, 220]);
       }
     }
-    const pts = smooth(fullPts, 22);
+    const pts = smooth(fullPts, 24);
     const path = document.createElementNS(NS, 'path');
     path.setAttribute('class', 't-route');
     path.setAttribute('d', 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L'));
@@ -786,8 +786,24 @@
 
   // --- «Как она поедет ко мне»: выбранная машина грузится на судно (Корея) или автовоз (Китай),
   // транспорт уходит, полоса «Путь машины» под сценой идёт в такт, а машина прибывает в слот B1 Владивостока.
-  let delivering = false;
+  let delivering = false, deliverSeq = 0, activeDeliverCar = null;
   const routeAt = t => window.RenalRoute?.at(t);
+  function cancelDeliver() {
+    deliverSeq++;
+    delivering = false;
+    svg?.querySelector('.t-route-layer')?.replaceChildren();
+    if (activeDeliverCar) {
+      const d = activeDeliverCar.d;
+      if (cars.has(d.key)) remove(activeDeliverCar);
+      arrive(d, true);
+      activeDeliverCar = null;
+    }
+    svg?.querySelectorAll('.t-trucks .truck').forEach(el => el.remove());
+    if (ship.state !== 'docked') {
+      ship = {state: 'docked', x: 0, loaded: 3};
+      paintShip();
+    }
+  }
   function emitRouteStage(d, stageText, modeSwitch = false) {
     if (!d) return;
     dispatchEvent(new CustomEvent('renal:car', {
@@ -800,9 +816,12 @@
       },
     }));
   }
-  function deliver(car, {zoom = false, switchTab = true} = {}) {
+  function deliver(car, {zoom = false, switchTab = true, force = false} = {}) {
+    if (force && delivering) cancelDeliver();
     if (delivering || !car || car.state !== 'parked') return;
+    const mySeq = ++deliverSeq;
     delivering = true;
+    activeDeliverCar = car;
     const d = car.d, byShip = d.country !== 'CN';
     hidePop();
     emitRouteStage(d, 'шаг 01: проверка истории и осмотр на площадке', switchTab);
@@ -810,23 +829,36 @@
     if (zoom) { cam.follow = car; focusOn(car); }
     drawRoute(car);
     const done = () => {
+      if (mySeq !== deliverSeq) return;
       svg.querySelector('.t-route-layer')?.replaceChildren();
       pushVlad(d);
       routeAt(0.75);
       emitRouteStage(d, 'шаг 04: таможня во Владивостоке и выпуск ЭПТС', false);
       setTimeout(() => {
+        if (mySeq !== deliverSeq) return;
         routeAt(1);
         emitRouteStage(d, 'шаг 05: готова к выдаче во Владивостоке или отправке по РФ', false);
       }, reduce.matches ? 0 : 1800);
-      setTimeout(() => { delivering = false; arrive(d, true); hud(); }, reduce.matches ? 0 : 3200);
+      setTimeout(() => {
+        if (mySeq !== deliverSeq) return;
+        delivering = false;
+        activeDeliverCar = null;
+        arrive(d, true);
+        hud();
+      }, reduce.matches ? 0 : 3200);
     };
-    const whenDocked = fn => (ship.state === 'docked' ? fn() : setTimeout(() => whenDocked(fn), 400));
+    const whenDocked = fn => {
+      if (mySeq !== deliverSeq) return;
+      if (ship.state === 'docked') fn();
+      else setTimeout(() => whenDocked(fn), 350);
+    };
     setTimeout(() => {
+      if (mySeq !== deliverSeq) return;
       routeAt(0.25);
       emitRouteStage(d, byShip ? 'шаг 02: бронь и погрузка в порту Пусан' : 'шаг 02: выкуп и подача на автовоз', false);
       toRamp(car, () => whenDocked(() => {
+        if (mySeq !== deliverSeq) return;
         if (zoom) { cam.follow = null; unfocus(); }
-        svg.querySelector('.t-route-layer')?.replaceChildren();
         if (byShip) {
           load(car);
           gShip.querySelectorAll('.deck-car')[ship.loaded - 1]?.classList.add('mine');
@@ -834,45 +866,50 @@
           emitRouteStage(d, 'шаг 03: морем из Пусана во Владивосток', false);
           ship.state = 'leaving';
           setTimeout(() => {
-            shipAway(5.2, () => {
+            if (mySeq !== deliverSeq) return;
+            shipAway(4.8, () => {
+              if (mySeq !== deliverSeq) return;
               ship.loaded = 3;
               ship.x = -L.ship.x - L.ship.w - 60;
               paintShip();
               done();
-              moveShip(0, 5.5, () => { ship.state = 'docked'; });
+              moveShip(0, 5.0, () => { if (mySeq === deliverSeq) ship.state = 'docked'; });
             });
-          }, reduce.matches ? 0 : 450);
+          }, reduce.matches ? 0 : 400);
         } else {
           routeAt(0.5);
           emitRouteStage(d, 'шаг 03: автовозом через границу в Уссурийск и Владивосток', false);
-          truckPickup(car, () => { setTimeout(done, reduce.matches ? 0 : 3800); });
+          truckPickup(car, () => { setTimeout(done, reduce.matches ? 0 : 3400); });
         }
       }));
-    }, reduce.matches ? 0 : 650);
+    }, reduce.matches ? 0 : 600);
   }
 
   // --- судно и автовоз: поочерёдная демонстрация доставки в связке с 5 шагами под терминалом ----
-  function shipCycle(switchTab = false) {
+  function shipCycle(switchTab = false, force = false) {
+    if (force && delivering) cancelDeliver();
     if (delivering || reduce.matches || document.hidden || ship.state !== 'docked' || [...cars.values()].some(c => c.state === 'ramp' || c.state === 'at-ramp')) return;
     const krCars = [...cars.values()].filter(c => c.state === 'parked' && c.d.country !== 'CN');
     const lead = krCars.find(c => c.d.photo && c.d.turnkey) || krCars[0];
     if (!lead) return;
-    deliver(lead, {zoom: false, switchTab});
+    deliver(lead, {zoom: false, switchTab, force});
   }
-  function truckCycle(switchTab = false) {
+  function truckCycle(switchTab = false, force = false) {
+    if (force && delivering) cancelDeliver();
     if (delivering || reduce.matches || document.hidden) return;
     const cnCars = [...cars.values()].filter(x => x.state === 'parked' && x.d.country === 'CN' && x !== cam.car);
     const lead = cnCars.find(c => c.d.photo && c.d.turnkey) || cnCars[0];
     if (!lead || !L.truck) { truck(); return; }
-    deliver(lead, {zoom: false, switchTab});
+    deliver(lead, {zoom: false, switchTab, force});
   }
   window.RenalPort = {
     demoCountry(mode) {
-      if (mode === 'cn') truckCycle(true);
-      else shipCycle(true);
+      if (mode === 'cn') truckCycle(true, true);
+      else shipCycle(true, true);
     },
     demoStep(idx, mode) {
       const wantCn = mode === 'cn';
+      if (delivering) cancelDeliver();
       const pool = [...cars.values()].filter(c => c.state === 'parked' && (c.d.country === 'CN') === wantCn);
       const car = pool.find(c => c.d.photo && c.d.turnkey) || pool[0];
       if (!car) return;
@@ -886,7 +923,7 @@
       emitRouteStage(car.d, stages[idx] || stages[0], false);
       if (idx === 0) { drawRoute(car); car.g.classList.add('chosen'); setTimeout(() => car.g.classList.remove('chosen'), 2200); }
       else if (idx === 3 || idx === 4) { pushVlad(car.d); }
-      else if (!delivering) { deliver(car, {zoom: false, switchTab: false}); }
+      else { deliver(car, {zoom: false, switchTab: false, force: true}); }
     },
   };
   // Судно уходит: в раскладке с Владивостоком — доходит до его причала и «разгружается» (гаснет), иначе — за край сцены.
@@ -1076,7 +1113,7 @@
     popEl.querySelector('[data-act="close"]').addEventListener('click', () => { cam.follow = null; hidePop(); });
     popEl.querySelector('[data-act="deliver"]')?.addEventListener('click', () => {
       goal('car_route_demo');
-      deliver(car, {zoom: false, switchTab: true});
+      deliver(car, {zoom: false, switchTab: true, force: true});
     });
     popEl.querySelector('[data-act="cmp"]').addEventListener('click', e => {
       const on = cmpToggle(d);
