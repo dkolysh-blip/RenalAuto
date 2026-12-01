@@ -20,7 +20,8 @@
       <p class="h2-note">Расчёт бесплатный. Пришлём расклад в Telegram или MAX без лишних звонков.</p>
     </div>
     <ul class="h2-facts" aria-label="Коротко о нас">
-      {% if base_total %}<li><b>{{ fmt(base_total) }}</b><span>машин в базе — все проходят под льготный утильсбор</span></li>{% endif %}
+      {% if base_total %}<li><b>{{ fmt(base_total) }}</b><span>машин в базе — все проходят под льготный утильсбор</span></li>
+      {% else %}<li><b>100 % проверка</b><span>история ДТП, пробег и кузов до выкупа</span></li>{% endif %}
       <li><b>до {{ fmt(deal.fee) }} ₽</b><span>наша комиссия за машину — не процент от её цены</span></li>
       <li><b>до {{ deal.delivery_weeks }} недель</b><span>от выкупа до Владивостока с таможней и ЭПТС</span></li>
       {% if offices|length > 1 %}<li><b>{{ offices|length }} офиса</b><span>{{ offices|map(attribute='city')|join(' и ') }} — можно прийти лично</span></li>

@@ -1934,13 +1934,24 @@ body.site, body.port-page { background: var(--bg); }
    быстрый подбор под бюджет, компактная сцена терминала и галерея реальных выдач.
    =================================================================================================== */
 
-/* Бесплатный телефон 8-800 в шапке */
-.top-phone { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.1; color: var(--text); text-decoration: none; margin-right: 4px; white-space: nowrap; }
-.top-phone b { font: 700 16px/1.1 Onest, system-ui, sans-serif; letter-spacing: -.01em; color: var(--text); }
-.top-phone small { font-size: 11px; font-weight: 500; color: var(--muted); }
+/* Бесплатный телефон 8-800 и компактная шапка без переполнения */
+.site .top .logo-mark { width: 88px; height: 35px; }
+.site .top .logo-word .lw { height: 17px; }
+.site .top .logo-word.tm small { font-size: 8.5px; letter-spacing: .52em; margin-right: -.52em; }
+.site .top nav { gap: 4px; margin-left: 10px; }
+.site .top nav a { padding: 8px 10px; font-size: 14.5px; }
+.top-phone { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.1; color: var(--text); text-decoration: none; margin-right: 2px; white-space: nowrap; }
+.top-phone b { font: 700 15.5px/1.1 Onest, system-ui, sans-serif; letter-spacing: -.01em; color: var(--text); }
+.top-phone small { font-size: 10.5px; font-weight: 500; color: var(--muted); }
 .top-phone:hover { text-decoration: none; }
 .top-phone:hover b { color: var(--accent); }
-@media (max-width: 980px) { .top-phone { display: none; } }
+.top-cta { padding: 10px 18px; font-size: 14px; }
+@media (max-width: 1180px) { .top-phone { display: none; } }
+@media (max-width: 700px) {
+  .site .top .logo-mark { width: 76px; height: 30px; }
+  .site .top .logo-word .lw { height: 14px; }
+  .site .top .top-write { display: none; } /* на телефоне Telegram и MAX всегда закреплены в нижней панели */
+}
 
 /* Убираем дешёвые зелёные огоньки/кружки на первом экране и в плашках */
 .h2-facts li:first-child b::after,
@@ -2276,22 +2287,67 @@ body.site, body.port-page { background: var(--bg); }
 .route-hub .view-switch {
   background: rgba(255,255,255,.08);
   border: 1px solid rgba(255,255,255,.1);
+  margin: 0;
 }
-.route-hub .view-switch a { color: rgba(255,255,255,.72); }
+.route-hub .view-switch a { color: rgba(255,255,255,.72); padding: 7px 14px; font-size: 13.5px; }
 .route-hub .view-switch a[aria-current] { background: #fff; color: var(--ink); }
 .route-hub .terminal-compact-wrap {
   margin: 0 0 24px;
 }
+/* Не режем высоту SVG сцены max-height, чтобы паром и площадка Владивостока не обрезались снизу */
 .route-hub .terminal.compact {
-  max-height: 380px;
+  max-height: none;
   border-radius: 20px;
   border: 1px solid rgba(255,255,255,.1);
   box-shadow: 0 20px 50px rgba(0,0,0,.38);
 }
+/* Убираем лишнюю белую плашку-подсказку поверх карты терминала */
+.route-hub .terminal-hud .hud-lot { display: none !important; }
+
+/* 5 шагов маршрута под терминалом: аккуратные тёмные карточки вместо огромных кружков с пунктиром */
+.route-hub .r2-steps {
+  gap: 12px;
+}
+.route-hub .r2-steps::before {
+  display: none !important;
+}
+.route-hub .r2-steps li {
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: rgba(255,255,255,.045);
+  border: 1px solid rgba(255,255,255,.09);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color .2s, background .2s;
+}
+.route-hub .r2-steps li.on, .route-hub .r2-steps li:hover {
+  background: rgba(255,255,255,.075);
+  border-color: rgba(255,255,255,.22);
+}
+.route-hub .r2-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255,255,255,.08);
+  border: 0;
+  margin-bottom: 4px;
+}
+.route-hub .r2-ic svg { width: 18px; height: 18px; }
+.route-hub .r2-steps b { font-size: 16px; }
+.route-hub .r2-steps p { font-size: 13.5px; color: rgba(255,255,255,.78); }
+.route-hub .r2-steps small { color: rgba(255,255,255,.55); border-top: 1px solid rgba(255,255,255,.08); padding-top: 10px; margin-top: auto; font-size: 12px; }
+
+@media (max-width: 900px) {
+  .route-hub .r2-steps { grid-template-columns: 1fr 1fr; }
+  .route-hub .r2-steps li { display: flex; padding: 14px; }
+  .route-hub .r2-ic { grid-row: auto; }
+}
 @media (max-width: 640px) {
-  .track.route2.route-hub { padding: 24px 16px 22px; border-radius: 22px; }
-  .route-hub .terminal.compact { max-height: 340px; border-radius: 16px; }
-  .route-hub .terminal-compact-wrap { margin-bottom: 18px; }
+  .track.route2.route-hub { padding: 22px 14px 20px; border-radius: 22px; }
+  .route-hub .terminal.compact { max-height: none; border-radius: 16px; }
+  .route-hub .terminal-compact-wrap { margin-bottom: 16px; }
+  .route-hub .r2-steps { grid-template-columns: 1fr; gap: 10px; }
 }
 
 /* Фильтр на телефоне: ползунок бюджета виден сразу, а кнопка параметров («Марка, модель, страна и год») — контрастная и понятная */
@@ -2381,20 +2437,50 @@ body.site, body.port-page { background: var(--bg); }
 .foot-phones .fp-main:hover b { color: var(--accent); }
 .foot-phones .fp-sub, .foot-phones .fp-mail { font-size: 14.5px; font-weight: 500; color: var(--text); text-decoration: none; }
 .foot-phones .fp-sub:hover, .foot-phones .fp-mail:hover { color: var(--accent); text-decoration: none; }
-.foot-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.foot-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .foot-chips .f-chip {
   display: inline-flex;
   align-items: center;
-  padding: 7px 12px;
-  border-radius: 999px;
+  justify-content: space-between;
+  padding: 9px 13px;
+  border-radius: 12px;
   background: #fff;
   border: 1px solid var(--line);
   color: var(--text);
-  font: 500 13px/1.1 Onest, system-ui, sans-serif;
+  font: 500 13px/1.2 Onest, system-ui, sans-serif;
   text-decoration: none;
   transition: border-color .15s, background .15s, transform .15s;
 }
 .foot-chips .f-chip:hover { border-color: var(--ink); background: #fff; text-decoration: none; transform: translateY(-1px); }
+
+/* Ровное выравнивание финального призыва, аккордеона FAQ, ползунка бюджета и модалки */
+.final-cta .fc-acts { display: flex; flex-direction: row; align-items: center; gap: 18px; flex-wrap: wrap; }
+.final-cta .fc-call { margin: 0; padding: 10px 16px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
+.foot-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cd-what { display: none !important; }
+.port-filter input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ink) var(--fill, 100%), #e2dfd8 var(--fill, 100%));
+  padding: 0;
+}
+.port-filter input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 3px solid #fff;
+  box-shadow: 0 2px 6px rgba(13,14,16,.28);
+  cursor: pointer;
+}
+.reviews2 .rv { align-items: stretch; }
+.reviews2 .reel { aspect-ratio: auto; height: 100%; max-height: 360px; min-height: 300px; }
+@media (max-width: 700px) {
+  body.has-cta footer { padding-bottom: 104px; }
+}
 
 /* Спокойные монохромные иконки в блоке доверия (.trust-row), окне контактов и нижней мобильной плашке */
 .reviews2 .trust-row .rvc-i, .reviews2 .trust-row .rvc-i.doc {
