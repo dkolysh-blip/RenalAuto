@@ -2504,6 +2504,8 @@ body.site, body.port-page { background: var(--bg); }
   border: 4px solid var(--ink);
   cursor: pointer;
 }
+.port-filter .pf-quick { gap: 6px; margin-top: 2px; }
+.port-filter .pf-quick button { min-height: 34px; padding: 6px 8px; font-size: 12.5px; border-radius: 10px; }
 .reviews2 .rv { align-items: stretch; }
 .reviews2 .reel { aspect-ratio: auto; height: 100%; max-height: 360px; min-height: 300px; }
 @media (max-width: 700px) {
