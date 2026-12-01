@@ -2172,7 +2172,255 @@ body.site, body.port-page { background: var(--bg); }
   .handover-strip li { scroll-snap-align: start; }
 }
 
-/* Компактная форма в модалке (Имя + Телефон в ряд на десктопе) и иконка Telegram в мобильном доке */
+/* Компактная форма в модалке (Имя + Телефон в ряд на десктопе) и единый монохромный стиль без кислотных иконок */
 .cd-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 520px) { .cd-row2 { grid-template-columns: 1fr; gap: 0; } }
-.dock-ico .di-tg .di-i { background: linear-gradient(160deg, #37bbfe, #007dbb); color: #fff; }
+
+/* Шапка: спокойные текстовые таблетки Telegram / MAX со стрелкой, без цветных кружков */
+.top-write { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; }
+.top-write .tw {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: #efece6;
+  border: 1px solid #dedad0;
+  color: var(--text);
+  font: 600 13.5px/1 Onest, system-ui, sans-serif;
+  transition: background .15s, border-color .15s, transform .15s;
+}
+.top-write .tw span { font-size: 12px; color: var(--muted); transition: transform .15s, color .15s; }
+.top-write .tw:hover { background: #fff; border-color: var(--ink); text-decoration: none; transform: translateY(-1px); }
+.top-write .tw:hover span { color: var(--text); transform: translate(1px, -1px); }
+@media (max-width: 700px) {
+  .top-write .tw { padding: 7px 11px; font-size: 12.5px; }
+  .top-write .tw b { display: inline !important; }
+}
+
+/* Сегментированный переключатель канала связи в формах (вместо пёстрых квадратных иконок) */
+.via.seg-via {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: #ebe8e1;
+  border-radius: 14px;
+  border: 1px solid #dfdcd4;
+  margin-bottom: 14px;
+}
+.via.seg-via legend {
+  grid-column: 1 / -1;
+  margin-bottom: 8px;
+  padding: 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #344054;
+}
+.via.seg-via span {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: #474a51;
+  font: 600 13.5px/1 Onest, system-ui, sans-serif;
+  box-shadow: none;
+  transition: background .18s, color .18s, box-shadow .18s;
+}
+.via.seg-via label:hover span { color: var(--text); background: rgba(255,255,255,.55); }
+.via.seg-via i {
+  width: 18px;
+  height: 18px;
+  border-radius: 0;
+  background: none !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: currentColor;
+}
+.via.seg-via i svg { width: 17px; height: 17px; }
+.via.seg-via input:checked + span {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(13,14,16,.18);
+}
+
+/* Единый тёмный блок: «Как везём» + интерактивная стоянка (#terminal) + 5 шагов маршрута */
+.track.route2.route-hub {
+  margin-top: 28px;
+  padding: 36px 36px 34px;
+  border-radius: 28px;
+  background: #111214;
+  color: #f3f4f6;
+}
+.route-hub .r2-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.route-hub .r2-head-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.route-hub .view-switch {
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.1);
+}
+.route-hub .view-switch a { color: rgba(255,255,255,.72); }
+.route-hub .view-switch a[aria-current] { background: #fff; color: var(--ink); }
+.route-hub .terminal-compact-wrap {
+  margin: 0 0 24px;
+}
+.route-hub .terminal.compact {
+  max-height: 380px;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,.1);
+  box-shadow: 0 20px 50px rgba(0,0,0,.38);
+}
+@media (max-width: 640px) {
+  .track.route2.route-hub { padding: 24px 16px 22px; border-radius: 22px; }
+  .route-hub .terminal.compact { max-height: 340px; border-radius: 16px; }
+  .route-hub .terminal-compact-wrap { margin-bottom: 18px; }
+}
+
+/* Фильтр на телефоне: ползунок бюджета виден сразу, а кнопка параметров («Марка, модель, страна и год») — контрастная и понятная */
+@media (max-width: 700px) {
+  .port-hero .port-filter:not(.open), .cat-filter:not(.open) {
+    padding: 14px 15px !important;
+    background: #fff !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 18px !important;
+    display: grid;
+    gap: 12px;
+  }
+  .port-filter:not(.open) .pf-field.pf-budget {
+    display: grid !important;
+  }
+  .port-filter:not(.open) .pf-field:not(.pf-budget) {
+    display: none !important;
+  }
+  .pf-toggle {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px 10px 14px;
+    border-radius: 14px;
+    background: #f2efe9;
+    border: 1px solid #d8d3c8;
+    color: var(--text);
+    font: 600 14px/1.2 Onest, system-ui, sans-serif;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .pf-toggle .pft-l {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+  }
+  .pf-toggle .pft-l svg { flex: none; color: var(--ink); }
+  .pf-toggle .pft-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pf-toggle .pft-pill i { color: #fff; font-style: normal; transition: transform .2s; }
+  .pf-toggle .pft-open { display: none; }
+  .port-filter.open .pf-toggle .pft-closed { display: none; }
+  .port-filter.open .pf-toggle .pft-open { display: inline; }
+  .port-filter.open .pf-toggle .pft-pill i { transform: rotate(180deg); }
+}
+
+/* Подвал без пёстрых иконок приложений: чистая типографика и спокойные монохромные чипы */
+.foot-offices { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.foot-offices .fo-head { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.foot-offices .fo-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 13px;
+  border-radius: 13px;
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 13.5px;
+  line-height: 1.35;
+  transition: border-color .15s, transform .15s;
+}
+.foot-offices .fo-item strong { font-weight: 650; color: var(--text); }
+.foot-offices .fo-item span { color: var(--muted); font-size: 13px; }
+.foot-offices a.fo-item:hover { border-color: var(--ink); text-decoration: none; transform: translateY(-1px); }
+.foot-contacts { display: flex; flex-direction: column; gap: 14px; }
+.foot-phones { display: flex; flex-direction: column; gap: 6px; }
+.foot-phones .fp-main { display: flex; flex-direction: column; color: var(--text); text-decoration: none; }
+.foot-phones .fp-main b { font: 700 22px/1.1 Onest, system-ui, sans-serif; letter-spacing: -.02em; color: var(--text); }
+.foot-phones .fp-main small { font-size: 12px; color: var(--muted); }
+.foot-phones .fp-main:hover { text-decoration: none; }
+.foot-phones .fp-main:hover b { color: var(--accent); }
+.foot-phones .fp-sub, .foot-phones .fp-mail { font-size: 14.5px; font-weight: 500; color: var(--text); text-decoration: none; }
+.foot-phones .fp-sub:hover, .foot-phones .fp-mail:hover { color: var(--accent); text-decoration: none; }
+.foot-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.foot-chips .f-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--text);
+  font: 500 13px/1.1 Onest, system-ui, sans-serif;
+  text-decoration: none;
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.foot-chips .f-chip:hover { border-color: var(--ink); background: #fff; text-decoration: none; transform: translateY(-1px); }
+
+/* Спокойные монохромные иконки в блоке доверия (.trust-row), окне контактов и нижней мобильной плашке */
+.reviews2 .trust-row .rvc-i, .reviews2 .trust-row .rvc-i.doc {
+  background: #ebe8e1 !important;
+  color: var(--ink) !important;
+  border: 1px solid #dfdcd4;
+}
+.cdlg-list .cl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 15px;
+  border-radius: 14px;
+}
+.cdlg-list .cl-arr {
+  font-style: normal;
+  font-size: 16px;
+  color: var(--muted);
+}
+.cdlg-chips a {
+  padding: 7px 13px;
+  border-radius: 999px;
+}
+.dock-ico .di .di-i {
+  background: #f2efe9 !important;
+  color: var(--ink) !important;
+  border: 1px solid #dfdcd3 !important;
+  box-shadow: none !important;
+}

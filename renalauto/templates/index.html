@@ -11,12 +11,15 @@
 
 {{ view_switch('list', f.query()) }}
 <form class="port-filter cat-filter{{ ' open' if f.query() }}" id="cars" method="get" action="/cars" data-cat-filter aria-label="Подбор машин">
-  <button type="button" class="pf-toggle" data-pf-toggle aria-expanded="{{ 'true' if f.query() else 'false' }}"><span>Подобрать по бюджету, году и марке</span><i aria-hidden="true">▾</i></button>
   {% set bmax = 6000000 %}{% set bval = f.budget if f.budget and f.budget < bmax else bmax %}
   <div class="pf-field pf-budget"><label for="pf-budget">Бюджет <b data-pf-budget-out>{% if bval < bmax %}до {{ ('%.2f' % (bval / 1000000))|replace('.00', '')|replace('.', ',') }} млн ₽{% else %}любой{% endif %}</b></label>
     <input id="pf-budget" type="range" min="1000000" max="{{ bmax }}" step="250000" value="{{ bval }}" data-pf-budget style="--fill: {{ ((bval - 1000000) / (bmax - 1000000) * 100)|round(1) }}%">
     <input type="hidden" name="budget" value="{{ bval if bval < bmax else '' }}">
     <div class="pf-quick" role="group" aria-label="Быстрый выбор бюджета">{% for v, t in [(1500000, '1,5'), (2000000, '2'), (3000000, '3'), (bmax, 'любой')] %}<button type="button" data-pf-quick="{{ v }}"{{ ' class="on"'|safe if v == bval }}>{{ t }}{% if v < bmax %}<span class="u"> млн</span>{% endif %}</button>{% endfor %}</div></div>
+  <button type="button" class="pf-toggle" data-pf-toggle aria-expanded="{{ 'true' if f.query() else 'false' }}">
+    <span class="pft-l"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Марка, модель, страна и год</span>
+    <span class="pft-pill"><b class="pft-closed">Выбрать</b><b class="pft-open">Свернуть</b><i aria-hidden="true">▾</i></span>
+  </button>
   <div class="pf-field"><label for="pf-country">Откуда</label>
     <select id="pf-country" name="country"><option value="">Корея и Китай</option><option value="KR" {{ 'selected' if f.country == 'KR' }}>Корея</option><option value="CN" {{ 'selected' if f.country == 'CN' }}>Китай</option></select></div>
   <div class="pf-field"><label for="pf-year">Год</label>
