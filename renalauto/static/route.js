@@ -24,14 +24,28 @@
       timer = setInterval(() => { i += 1; mark(i); if (i >= end) clearInterval(timer); }, ms / Math.max(1, end - at(a)));
     },
   };
-  box.querySelectorAll('[data-vy-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.vyMode)));
+  box.querySelectorAll('[data-vy-mode]').forEach(b => b.addEventListener('click', () => {
+    const m = b.dataset.vyMode;
+    setMode(m);
+    if (window.RenalPort?.demoCountry) window.RenalPort.demoCountry(m);
+  }));
+  box.querySelectorAll('[data-r2-step]').forEach(li => {
+    li.style.cursor = 'pointer';
+    li.addEventListener('click', () => {
+      const idx = +li.dataset.r2Step || 0;
+      clearInterval(timer);
+      mark(idx);
+      if (window.RenalPort?.demoStep) window.RenalPort.demoStep(idx, box.dataset.mode || 'kr');
+    });
+  });
   addEventListener('renal:car', e => {
-    const {title, country, turnkey} = e.detail || {};
+    const {title, country, turnkey, stageText} = e.detail || {};
     if (!title) return;
-    carEl.innerHTML = `<b></b> — ${country === 'cn' ? 'из Китая по суше' : 'из Кореи морем'}` +
-      `${turnkey ? `, ≈ ${Math.round(turnkey).toLocaleString('ru-RU')} ₽ с растаможкой` : ''}`;
+    carEl.innerHTML = `<span class="rc-dot"></span><b></b> — ${stageText || (country === 'cn' ? 'из Китая автовозом' : 'из Кореи морем')}` +
+      `${turnkey ? ` · <em>≈ ${Math.round(turnkey).toLocaleString('ru-RU')} ₽ во Владивостоке</em>` : ''}`;
     carEl.querySelector('b').textContent = title;
-    setMode(country);
+    if (country) setMode(country);
   });
   setMode('kr');
+  mark(0);
 })();

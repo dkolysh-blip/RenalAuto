@@ -487,28 +487,69 @@
     gShip.querySelectorAll('.deck-car').forEach((el, i) => { if (i < ship.loaded) el.setAttribute('opacity', '1'); });
   }
 
-  // Площадка Владивостока справа: выкупленные машины, которые уже здесь, стоят на трёх больших местах карточками с фото.
-  // Пусто — на первом месте короткое предложение привезти под заказ.
-  function paintVlad() {
+  // Площадка Владивостока справа: три живых слота (B1, B2, B3) — машины, прошедшие доставку и таможню.
+  // Когда паром из Кореи или автовоз из Китая доходит до Владивостока, доставленная машина встаёт в слот B1.
+  const VLAD_STAGES = [
+    'Таможня пройдена · ЭПТС готов',
+    'Готова к выдаче во Владивостоке',
+    'Отправка автовозом по РФ',
+  ];
+  let vladList = [];
+  function ensureVladList() {
+    if (vladList.length >= 3) return;
+    const pool = [
+      ...(DATA.stock || []).filter(c => c.photo).map(c => ({
+        key: 'stock:' + c.id, stockId: c.id, title: c.title, photo: c.photo,
+        turnkey: c.price || null, country: c.origin === 'Китай' ? 'CN' : 'KR',
+      })),
+      ...(DATA.cars || []).filter(c => c.photo && c.turnkey),
+    ];
+    const kr = pool.filter(c => c.country !== 'CN');
+    const cn = pool.filter(c => c.country === 'CN');
+    const picks = [kr[0], cn[0], kr[1] || cn[1] || pool[0]].filter(Boolean);
+    for (const p of picks) {
+      if (vladList.length < 3 && !vladList.some(x => x.key === p.key)) vladList.push(p);
+    }
+  }
+  function pushVlad(d) {
+    if (!d) return;
+    ensureVladList();
+    vladList = [{...d, justArrived: true}, ...vladList.filter(x => x.key !== d.key).map(x => ({...x, justArrived: false}))].slice(0, 3);
+    paintVlad(true);
+  }
+  function paintVlad(flashFirst = false) {
     root.querySelector('.vlad')?.remove();
     root.classList.toggle('has-vlad', !!L.vlad);
     if (!L.vlad) return;
-    const here = (DATA.stock || []).filter(c => c.status === 'vlad'), all = (DATA.stock || []).length;
+    ensureVladList();
     const box = document.createElement('div');
     box.className = 'vlad';
-    box.innerHTML = `<div class="vlad-h"><b>Владивосток</b>${here.length ? '<span>можно забрать</span>' : ''}</div>
-      ${here.slice(0, 3).map((c, i) => `<button type="button" class="vlad-card" style="--i:${i}" data-own="${c.id}">
-        ${c.photo ? `<img src="${esc(c.photo)}" alt="" loading="lazy">` : '<i></i>'}
-        <span><b>${esc(c.title)}</b><em>${c.price ? rub(c.price) + ' ₽' : 'цену назовёт менеджер'}</em><small>${c.price ? 'с растаможкой · ' : ''}подробнее ↓</small></span></button>`).join('')}
-      ${here.length ? '' : `<div class="vlad-card empty"><span><b>Привезём под заказ</b><small>${all ? 'Выкупленные машины сейчас в пути — они на судне.' : 'Подберём машину в Корее или Китае и привезём сюда.'}</small>
-        <button type="button" class="btn" data-lead-open data-goal="vlad_cta">Получить расчёт</button></span></div>`}
-      ${here.length > 3 ? `<button type="button" class="vlad-more" data-own="">Все ${here.length} в наличии ↓</button>` : ''}`;
-    box.addEventListener('click', e => { const t = e.target.closest('[data-own]'); if (t) toStock(t.dataset.own); });
+    box.innerHTML = `<div class="vlad-h"><b>Владивосток</b><span>таможня и выдача</span></div>
+      ${vladList.slice(0, 3).map((c, i) => {
+        const sprite = `${ASSETS}/cars/${spriteOf(c, LENGTH[c.body] ? c.body : 'sedan')}.webp?v=${V}`;
+        const price = c.turnkey ? `≈ ${mln(c.turnkey)}` : c.price ? `${rub(c.price)} ₽` : 'по запросу';
+        const stage = i === 0 && c.justArrived ? 'Прибыла во Владивосток · таможня' : VLAD_STAGES[i] || VLAD_STAGES[0];
+        return `<button type="button" class="vlad-card${i === 0 && flashFirst ? ' arrived' : ''}" style="--i:${i}" data-vlad-i="${i}">
+          <img src="${esc(c.photo || sprite)}" alt="${esc(label(c))}" loading="lazy">
+          <span>
+            <small class="vlad-stage">${esc(stage)}</small>
+            <b>${esc(label(c))}</b>
+            <em>${price} <small>с растаможкой</small></em>
+          </span>
+        </button>`;
+      }).join('')}`;
+    box.addEventListener('click', e => {
+      const btn = e.target.closest('[data-vlad-i]');
+      if (!btn) return;
+      const item = vladList[+btn.dataset.vladI];
+      if (!item) return;
+      if (item.stockId) toStock(item.stockId);
+      else openForm(item, cars.get(item.key) || null);
+    });
     root.appendChild(box);
   }
 
-  // Уже выкупленные машины «в пути» (их заводит менеджер) стоят на палубе: кружок с фото и подпись над судном.
-  // Нажатие ведёт к карточке под схемой.
+  // На палубе 3D-судна оставляем только 3D-машины сверху (без плоских синих кружков поверх палубы).
   const OWN = (DATA.stock || []).filter(c => c.status === 'transit');
   function toStock(id) {
     goal('stock_pin');
@@ -517,26 +558,8 @@
     card.scrollIntoView({behavior: reduce.matches ? 'auto' : 'smooth', block: 'center', inline: 'center'});
     if (id) { card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); }
   }
-  function paintOwn(deck, k) {
-    if (!OWN.length) return;
-    const s = L.ship, bob = gShip.querySelector('.ship-bob'), wide = L.W > 1000;
-    const r = wide ? 21 : 11, show = OWN.slice(0, wide ? 6 : 4);
-    const g = document.createElementNS(NS, 'g');
-    g.setAttribute('class', 'own');
-    g.innerHTML = show.map((c, i) => {
-      const [x, y] = deck[i * 3 + 1];  // средний ряд палубы, по одной на колонку
-      return `<g class="own-pin" data-own="${c.id}"><title>${esc(c.title)} — уже выкуплена, в пути</title>
-        <clipPath id="own-c${i}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath>
-        <circle cx="${x}" cy="${y}" r="${r + 2.5}" class="own-ring"/>
-        ${c.photo ? `<image href="${esc(c.photo)}" x="${x - r * 1.5}" y="${y - r}" width="${r * 3}" height="${r * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#own-c${i})"/>`
-          : `<circle cx="${x}" cy="${y}" r="${r}" fill="#0b5c8f"/>`}</g>`;
-    }).join('');
-    const n = OWN.length, text = `В пути: ${n} ${n === 1 ? 'наша машина' : n < 5 ? 'наши машины' : 'наших машин'} →`;
-    const fs = wide ? 15 : 11, w = text.length * fs * 0.6 + 22, h = fs + 14, lx = s.x + 86 * k, ly = s.y - h - (wide ? 4 : 0);
-    g.insertAdjacentHTML('beforeend', `<g class="own-label" data-own=""><rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="${h / 2}"/>
-      <text x="${lx + w / 2}" y="${ly + h / 2 + fs * 0.35}" text-anchor="middle" font-size="${fs}">${text}</text></g>`);
-    g.addEventListener('click', e => { const t = e.target.closest('[data-own]'); if (t) toStock(t.dataset.own); });
-    bob.appendChild(g);
+  function paintOwn() {
+    // Убраны 2D-кружки поверх 3D-палубы парома, которые перекрывали машины
   }
 
   // --- машины --------------------------------------------------------------------
@@ -712,6 +735,7 @@
     car.g.remove();
     cars.delete(car.d.key);
     if (occupied[car.slot] === car.d.key) occupied[car.slot] = null;
+    if (!filterActive() && car.d && !queue.some(q => q.key === car.d.key)) queue.push(car.d);
     hud();
   }
   function openGate() {
@@ -747,77 +771,110 @@
   }
 
   // --- «Как она поедет ко мне»: выбранная машина грузится на судно (Корея) или автовоз (Китай),
-  // транспорт уходит, полоса «Путь машины» под сценой идёт в такт. Потом машина снова встаёт на стоянку.
+  // транспорт уходит, полоса «Путь машины» под сценой идёт в такт, а машина прибывает в слот B1 Владивостока.
   let delivering = false;
   const routeAt = t => window.RenalRoute?.at(t);
-  function deliver(car) {
-    if (delivering || car.state !== 'parked') return;
+  function emitRouteStage(d, stageText, modeSwitch = false) {
+    if (!d) return;
+    dispatchEvent(new CustomEvent('renal:car', {
+      detail: {
+        title: label(d),
+        country: modeSwitch ? (d.country === 'CN' ? 'cn' : 'kr') : null,
+        turnkey: d.turnkey,
+        stageText,
+        sprite: `${ASSETS}/cars/${spriteOf(d, LENGTH[d.body] ? d.body : 'sedan')}.webp?v=${V}`,
+      },
+    }));
+  }
+  function deliver(car, {zoom = false, switchTab = true} = {}) {
+    if (delivering || !car || car.state !== 'parked') return;
     delivering = true;
     const d = car.d, byShip = d.country !== 'CN';
     hidePop();
-    dispatchEvent(new CustomEvent('renal:car', {detail: {title: label(d), country: d.country === 'CN' ? 'cn' : 'kr', turnkey: d.turnkey, manual: true,
-      sprite: `${ASSETS}/cars/${spriteOf(d, LENGTH[d.body] ? d.body : 'sedan')}.webp?v=${V}`}}));
+    emitRouteStage(d, 'шаг 01: проверка истории и осмотр на площадке', switchTab);
     routeAt(0);
-    cam.follow = car; focusOn(car);
+    if (zoom) { cam.follow = car; focusOn(car); }
     drawRoute(car);
-    // это показ пути на примере объявления, а не сделка: не пишем «выкуплена»
-    toast(`Так поедет <b>${esc(label(d))}</b>: ${byShip ? 'погрузка на судно в Пусане' : 'автовоз до границы'}`);
     const done = () => {
-      routeAt(1);
-      toast(`Дальше — таможня во Владивостоке и доставка к вам. <a href="#" data-lead-open>Получить полный расчёт →</a>`);
-      setTimeout(() => { delivering = false; arrive(d, true); hud(); }, reduce.matches ? 0 : 1200);
+      svg.querySelector('.t-route-layer')?.replaceChildren();
+      pushVlad(d);
+      routeAt(0.75);
+      emitRouteStage(d, 'шаг 04: таможня во Владивостоке и выпуск ЭПТС', false);
+      setTimeout(() => {
+        routeAt(1);
+        emitRouteStage(d, 'шаг 05: готова к выдаче во Владивостоке или отправке по РФ', false);
+      }, reduce.matches ? 0 : 1800);
+      setTimeout(() => { delivering = false; arrive(d, true); hud(); }, reduce.matches ? 0 : 3200);
     };
-    const whenDocked = fn => (ship.state === 'docked' ? fn() : setTimeout(() => whenDocked(fn), 500));
-    setTimeout(() => toRamp(car, () => whenDocked(() => {
-      cam.follow = null; unfocus();
-      if (byShip) {
-        load(car);
-        gShip.querySelectorAll('.deck-car')[ship.loaded - 1]?.classList.add('mine');
-        routeAt(0.25);
-        ship.state = 'leaving';
-        setTimeout(() => {
-          window.RenalRoute?.run(0.25, 0.75, 6000);
-          shipAway(6, () => {
-            ship.loaded = 0;
-            ship.x = -L.ship.x - L.ship.w - 60;
-            paintShip();
-            done();
-            moveShip(0, 7, () => { ship.state = 'docked'; });
-          });
-        }, reduce.matches ? 0 : 700);
-      } else {
-        routeAt(0.25);
-        truckPickup(car, () => { window.RenalRoute?.run(0.25, 0.75, 6000); setTimeout(done, reduce.matches ? 0 : 6000); });
-      }
-    })), reduce.matches ? 0 : 500);
+    const whenDocked = fn => (ship.state === 'docked' ? fn() : setTimeout(() => whenDocked(fn), 400));
+    setTimeout(() => {
+      routeAt(0.25);
+      emitRouteStage(d, byShip ? 'шаг 02: бронь и погрузка в порту Пусан' : 'шаг 02: выкуп и подача на автовоз', false);
+      toRamp(car, () => whenDocked(() => {
+        if (zoom) { cam.follow = null; unfocus(); }
+        svg.querySelector('.t-route-layer')?.replaceChildren();
+        if (byShip) {
+          load(car);
+          gShip.querySelectorAll('.deck-car')[ship.loaded - 1]?.classList.add('mine');
+          routeAt(0.5);
+          emitRouteStage(d, 'шаг 03: морем из Пусана во Владивосток', false);
+          ship.state = 'leaving';
+          setTimeout(() => {
+            shipAway(5.2, () => {
+              ship.loaded = 3;
+              ship.x = -L.ship.x - L.ship.w - 60;
+              paintShip();
+              done();
+              moveShip(0, 5.5, () => { ship.state = 'docked'; });
+            });
+          }, reduce.matches ? 0 : 450);
+        } else {
+          routeAt(0.5);
+          emitRouteStage(d, 'шаг 03: автовозом через границу в Уссурийск и Владивосток', false);
+          truckPickup(car, () => { setTimeout(done, reduce.matches ? 0 : 3800); });
+        }
+      }));
+    }, reduce.matches ? 0 : 650);
   }
 
-  // --- судно: периодически уходит с машинами и приходит новое ------------------------
-  function shipCycle() {
+  // --- судно и автовоз: поочерёдная демонстрация доставки в связке с 5 шагами под терминалом ----
+  function shipCycle(switchTab = false) {
     if (delivering || reduce.matches || document.hidden || ship.state !== 'docked' || [...cars.values()].some(c => c.state === 'ramp' || c.state === 'at-ramp')) return;
-    // перед отходом на борт заезжают 2–3 самые давние машины
-    const old = [...cars.values()].filter(c => c.state === 'parked' && c.d.country !== 'CN').sort((a, b) => a.since - b.since).slice(0, 3);
-    old.forEach((c, i) => setTimeout(() => toRamp(c, () => load(c)), i * 900));
-    // отходим, когда все, кто ехал к рампе, уже на борту (машины едут не спеша — фиксированной паузы не хватает)
-    const leave = (tries = 0) => {
-      if (delivering || ship.state !== 'docked') return;
-      if (tries < 40 && [...cars.values()].some(c => c.state === 'ramp' || c.state === 'at-ramp')) { setTimeout(() => leave(tries + 1), 700); return; }
-      ship.state = 'leaving';
-      shipAway(7, () => {
-        ship.loaded = 0;
-        ship.x = -L.ship.x - L.ship.w - 60;
-        paintShip();
-        moveShip(0, 7, () => { ship.state = 'docked'; });
-      });
-    };
-    setTimeout(leave, old.length * 900 + 3000);
+    const krCars = [...cars.values()].filter(c => c.state === 'parked' && c.d.country !== 'CN');
+    const lead = krCars.find(c => c.d.photo && c.d.turnkey) || krCars[0];
+    if (!lead) return;
+    deliver(lead, {zoom: false, switchTab});
   }
-  function truckCycle() {
+  function truckCycle(switchTab = false) {
     if (delivering || reduce.matches || document.hidden) return;
-    const c = [...cars.values()].filter(x => x.state === 'parked' && x.d.country === 'CN' && x !== cam.car).sort((a, b) => a.since - b.since)[0];
-    if (!c || !L.truck) { truck(); return; }
-    toRamp(c, () => truckPickup(c));
+    const cnCars = [...cars.values()].filter(x => x.state === 'parked' && x.d.country === 'CN' && x !== cam.car);
+    const lead = cnCars.find(c => c.d.photo && c.d.turnkey) || cnCars[0];
+    if (!lead || !L.truck) { truck(); return; }
+    deliver(lead, {zoom: false, switchTab});
   }
+  window.RenalPort = {
+    demoCountry(mode) {
+      if (mode === 'cn') truckCycle(true);
+      else shipCycle(true);
+    },
+    demoStep(idx, mode) {
+      const wantCn = mode === 'cn';
+      const pool = [...cars.values()].filter(c => c.state === 'parked' && (c.d.country === 'CN') === wantCn);
+      const car = pool.find(c => c.d.photo && c.d.turnkey) || pool[0];
+      if (!car) return;
+      const stages = [
+        'шаг 01: проверка истории и осмотр на площадке',
+        wantCn ? 'шаг 02: выкуп и подача на автовоз' : 'шаг 02: бронь и погрузка в порту Пусан',
+        wantCn ? 'шаг 03: автовозом через границу во Владивосток' : 'шаг 03: морем из Пусана во Владивосток',
+        'шаг 04: таможня во Владивостоке и выпуск ЭПТС',
+        'шаг 05: готова к выдаче во Владивостоке или отправке по РФ',
+      ];
+      emitRouteStage(car.d, stages[idx] || stages[0], false);
+      if (idx === 0) { drawRoute(car); car.g.classList.add('chosen'); setTimeout(() => car.g.classList.remove('chosen'), 2200); }
+      else if (idx === 3 || idx === 4) { pushVlad(car.d); }
+      else if (!delivering) { deliver(car, {zoom: false, switchTab: false}); }
+    },
+  };
   // Судно уходит: в раскладке с Владивостоком — доходит до его причала и «разгружается» (гаснет), иначе — за край сцены.
   function shipAway(seconds, done) {
     moveShip(L.shipTo || L.W + 40, seconds, () => {
@@ -997,18 +1054,15 @@
         <p class="pb-hint">Нажмите — расклад цены и расчёт</p>
         <div class="pb-acts">
           <button class="btn" type="button" data-act="want">Получить точный расчёт</button>
+          <button type="button" class="pb-ic" data-act="deliver" title="Показать на схеме, как поедет машина"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Маршрут</span></button>
           ${d.path ? `<a class="pb-ic" href="${esc(d.path)}" data-act="more" title="Фото, характеристики и проверка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM8 10h8M8 14h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Подробнее</span></a>` : ''}
           <button type="button" class="pb-ic${cmpHas(d) ? ' on' : ''}" data-act="cmp" aria-pressed="${cmpHas(d)}" title="Сравнить с другими машинами">${ICO_CMP}<span>${cmpHas(d) ? 'В сравнении' : 'Сравнить'}</span></button>
-          <button type="button" class="pb-ic" data-act="share" title="Отправить расчёт в мессенджер">${ICO_SHARE}<span>Поделиться</span></button>
         </div>
       </div>`;
     popEl.querySelector('[data-act="close"]').addEventListener('click', () => { cam.follow = null; hidePop(); });
-    popEl.querySelector('[data-act="share"]').addEventListener('click', () => {
-      const url = new URL(d.path || location.pathname, location.origin).href;
-      const m = l => l && l.rub ? (l.rub >= 1e6 ? mln(l.rub).replace(' ₽', '') : Math.round(l.rub / 1000) + ' тыс') : null;
-      const by = Object.fromEntries(lines.map(l => [l.k, l]));
-      const parts = [by.car && `машина ${m(by.car)}`, by.duty && by.duty.rub && `пошлина ${m(by.duty)}`, by.fee && `комиссия до ${m(by.fee)}`].filter(Boolean);
-      share({title: label(d), url, text: `${label(d)}${d.turnkey ? ` — ≈ ${mln(d.turnkey)} с растаможкой во Владивостоке` : ''}${parts.length ? ` (${parts.join(', ')})` : ''}. Расчёт на сайте Ренал Авто`});
+    popEl.querySelector('[data-act="deliver"]')?.addEventListener('click', () => {
+      goal('car_route_demo');
+      deliver(car, {zoom: false, switchTab: true});
     });
     popEl.querySelector('[data-act="cmp"]').addEventListener('click', e => {
       const on = cmpToggle(d);
@@ -1782,9 +1836,24 @@
     connect();
     if (!reduce.matches) {
       feed.t = setTimeout(feed, 900);
-      setInterval(shipCycle, 42000);
-      setTimeout(truck, 6000);
-      setInterval(truckCycle, 26000);
+      let cycleTurn = 0, cycleTimer = 0;
+      const runNextCycle = () => {
+        if (document.hidden || delivering) return;
+        const routeBox = document.querySelector('[data-route]');
+        const mode = routeBox?.dataset.mode;
+        if (mode === 'cn' && cycleTurn % 2 === 0) truckCycle(false);
+        else if (cycleTurn++ % 2 === 0) shipCycle(false);
+        else truckCycle(false);
+      };
+      // Запускаем демонстрацию маршрута сразу при появлении блока #terminal на экране, затем каждые 15 с
+      new IntersectionObserver(([e]) => {
+        clearInterval(cycleTimer);
+        if (e.isIntersecting) {
+          setTimeout(runNextCycle, 1200);
+          cycleTimer = setInterval(runNextCycle, 15000);
+        }
+      }, {threshold: 0.25}).observe(root);
+      setTimeout(truck, 4500);
     } else {
       queue.splice(0).forEach(d => arrive(d, true));
     }

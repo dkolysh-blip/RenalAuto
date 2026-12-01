@@ -2308,7 +2308,67 @@ body.site, body.port-page { background: var(--bg); }
 .route-hub .terminal-hud .hud-lot,
 .route-hub .t-feed { display: none !important; }
 
-/* 5 шагов маршрута под терминалом: аккуратные тёмные карточки вместо огромных кружков с пунктиром */
+/* Живая строка статуса текущей машины на маршруте и подсветка траектории */
+.route-hub .tk-car {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.12);
+  font-size: 13.5px;
+  color: rgba(255,255,255,.88);
+}
+.route-hub .tk-car:empty { display: none; }
+.route-hub .tk-car b { color: #fff; font-weight: 600; }
+.route-hub .tk-car em { font-style: normal; color: rgba(255,255,255,.7); }
+.route-hub .tk-car .rc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(212,31,38,.25);
+  flex-shrink: 0;
+}
+.terminal .t-route {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,.55));
+}
+/* Три живых слота (B1, B2, B3) во Владивостоке справа на терминале */
+.vlad-card {
+  background: rgba(255,255,255,.96);
+  border: 1px solid rgba(15,23,42,.08);
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.vlad-card .vlad-stage {
+  font-size: .72cqw;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.vlad-card em small {
+  font-weight: 500;
+  font-size: .74cqw;
+  color: #667085;
+}
+.vlad-card.arrived {
+  animation: vlad-arrive .7s cubic-bezier(.2,.9,.3,1);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 .8cqw 2cqw rgba(15,23,42,.35);
+}
+@keyframes vlad-arrive {
+  from { opacity: 0; transform: translateX(-14px) scale(.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+/* 5 шагов маршрута под терминалом: аккуратные тёмные карточки с явной подсветкой активного этапа */
 .route-hub .r2-steps {
   gap: 12px;
 }
@@ -2323,11 +2383,21 @@ body.site, body.port-page { background: var(--bg); }
   display: flex;
   flex-direction: column;
   gap: 6px;
-  transition: border-color .2s, background .2s;
+  transition: border-color .25s, background .25s, transform .25s, box-shadow .25s;
 }
-.route-hub .r2-steps li.on, .route-hub .r2-steps li:hover {
-  background: rgba(255,255,255,.075);
-  border-color: rgba(255,255,255,.22);
+.route-hub .r2-steps li.on {
+  background: rgba(255,255,255,.1);
+  border-color: rgba(255,255,255,.38);
+  box-shadow: 0 10px 26px rgba(0,0,0,.28);
+  transform: translateY(-2px);
+}
+.route-hub .r2-steps li.done {
+  background: rgba(255,255,255,.06);
+  border-color: rgba(255,255,255,.16);
+}
+.route-hub .r2-steps li:hover {
+  background: rgba(255,255,255,.085);
+  border-color: rgba(255,255,255,.26);
 }
 .route-hub .r2-ic {
   width: 34px;
