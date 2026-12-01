@@ -2304,7 +2304,8 @@ body.site, body.port-page { background: var(--bg); }
   border: 1px solid rgba(255,255,255,.1);
   box-shadow: 0 20px 50px rgba(0,0,0,.38);
 }
-/* Убираем лишнюю белую плашку-подсказку и всплывашку с зелёной точкой поверх карты терминала */
+/* Убираем лишнюю белую плашку-подсказку, верхний HUD и всплывашку с зелёной точкой поверх карты терминала */
+.route-hub .terminal-hud,
 .route-hub .terminal-hud .hud-lot,
 .route-hub .t-feed { display: none !important; }
 
@@ -2334,41 +2335,72 @@ body.site, body.port-page { background: var(--bg); }
 }
 .terminal .t-route {
   fill: none;
-  stroke: #ffffff;
-  stroke-width: 3.5;
+  stroke: rgba(255, 255, 255, .82);
+  stroke-width: 2.6;
+  stroke-dasharray: 8 7;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 2px 6px rgba(0,0,0,.55));
+  animation: route-dash 1.2s linear infinite;
+  filter: drop-shadow(0 1px 4px rgba(0,0,0,.6));
 }
-/* Три живых слота (B1, B2, B3) во Владивостоке справа на терминале */
-.vlad-card {
-  background: rgba(255,255,255,.96);
-  border: 1px solid rgba(15,23,42,.08);
-  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+.terminal .t-route-end {
+  fill: var(--accent);
+  stroke: #fff;
+  stroke-width: 2;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,.6));
 }
-.vlad-card .vlad-stage {
-  font-size: .72cqw;
+@keyframes route-dash {
+  to { stroke-dashoffset: -30; }
+}
+/* Правая панель «Владивосток» и три живых слота (B1, B2, B3) в едином тёмном стиле с терминалом */
+.route-hub .vlad {
+  background: linear-gradient(180deg, rgba(17, 18, 20, .86) 0%, rgba(17, 18, 20, .94) 100%);
+  border-left: 1px solid rgba(255, 255, 255, .12);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #f3f4f6;
+}
+.route-hub .vlad-h b { color: #fff; }
+.route-hub .vlad-h span { color: rgba(255, 255, 255, .6); }
+.route-hub .vlad-card {
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .13);
+  color: #f3f4f6;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .32);
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease, background .25s ease;
+}
+.route-hub button.vlad-card:hover {
+  background: rgba(255, 255, 255, .11);
+  border-color: rgba(255, 255, 255, .32);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .42);
+}
+.route-hub .vlad-card img { background: #1e2229; }
+.route-hub .vlad-card b { color: #fff; }
+.route-hub .vlad-card em { color: #f3f4f6; }
+.route-hub .vlad-card .vlad-stage {
+  font-size: .7cqw;
   font-weight: 600;
-  color: var(--accent);
+  color: #fca5a5;
   text-transform: uppercase;
   letter-spacing: .04em;
 }
-.vlad-card em small {
+.route-hub .vlad-card em small {
   font-weight: 500;
-  font-size: .74cqw;
-  color: #667085;
+  font-size: .72cqw;
+  color: rgba(255, 255, 255, .58);
 }
-.vlad-card.arrived {
+.route-hub .vlad-card.arrived {
   animation: vlad-arrive .7s cubic-bezier(.2,.9,.3,1);
+  background: rgba(255, 255, 255, .12);
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent), 0 .8cqw 2cqw rgba(15,23,42,.35);
+  box-shadow: 0 0 0 1.5px var(--accent), 0 10px 24px rgba(0, 0, 0, .45);
 }
 @keyframes vlad-arrive {
   from { opacity: 0; transform: translateX(-14px) scale(.96); }
   to { opacity: 1; transform: translateX(0) scale(1); }
 }
 
-/* 5 шагов маршрута под терминалом: аккуратные тёмные карточки с явной подсветкой активного этапа */
+/* 5 шагов маршрута под терминалом: аккуратные тёмные карточки с явной верхней полосой прогресса */
 .route-hub .r2-steps {
   gap: 12px;
 }
@@ -2378,7 +2410,7 @@ body.site, body.port-page { background: var(--bg); }
 .route-hub .r2-steps li {
   padding: 18px 16px;
   border-radius: 18px;
-  background: rgba(255,255,255,.045);
+  background: rgba(255,255,255,.04);
   border: 1px solid rgba(255,255,255,.09);
   display: flex;
   flex-direction: column;
@@ -2387,8 +2419,8 @@ body.site, body.port-page { background: var(--bg); }
 }
 .route-hub .r2-steps li.on {
   background: rgba(255,255,255,.1);
-  border-color: rgba(255,255,255,.38);
-  box-shadow: 0 10px 26px rgba(0,0,0,.28);
+  border-color: rgba(255,255,255,.35);
+  box-shadow: inset 0 3px 0 var(--accent), 0 12px 28px rgba(0,0,0,.34);
   transform: translateY(-2px);
 }
 .route-hub .r2-steps li.done {

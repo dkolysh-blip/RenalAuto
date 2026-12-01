@@ -255,7 +255,7 @@
   let occupied = [];             // место -> key
   let raf = 0, last = 0;
   let ship = {state: 'docked', x: 0, loaded: 0};
-  const SPEED = 140;             // единиц сцены в секунду
+  const SPEED = 210;             // единиц сцены в секунду (динамичный ход без затягивания)
 
   function build() {
     L = matchMedia('(max-width: 640px)').matches ? narrowLayout() : wideLayout();
@@ -440,16 +440,30 @@
     svg.querySelector('.t-route-layer').replaceChildren();
     flyTo(fullView());
   }
-  // маршрут от места до рампы автовоза прорисовывается линией, потом по нему едет машина
+  // маршрут от места стоянки через паром/автовоз до терминала Владивостока
   function drawRoute(car) {
-    const pts = smooth(L.slots[car.slot].ramp);
+    const rampPts = L.slots[car.slot].ramp;
+    const end = rampPts[rampPts.length - 1];
+    const fullPts = [...rampPts];
+    if (L.vlad) {
+      if (car.d.country === 'CN') {
+        fullPts.push([L.vlad - 14, end[1]]);
+      } else {
+        const seaY = L.ship ? L.ship.y + L.ship.h * 0.45 : end[1] + 36;
+        fullPts.push([end[0], seaY], [L.vlad - 14, seaY]);
+      }
+    }
+    const pts = smooth(fullPts, 22);
     const path = document.createElementNS(NS, 'path');
     path.setAttribute('class', 't-route');
     path.setAttribute('d', 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L'));
-    svg.querySelector('.t-route-layer').replaceChildren(path);
-    const len = path.getTotalLength();
-    path.style.strokeDasharray = `${len}`;
-    path.animate([{strokeDashoffset: len}, {strokeDashoffset: 0}], {duration: reduce.matches ? 0 : 900, easing: 'ease-out', fill: 'forwards'});
+    const dot = document.createElementNS(NS, 'circle');
+    dot.setAttribute('class', 't-route-end');
+    const lastPt = pts[pts.length - 1];
+    dot.setAttribute('cx', lastPt[0].toFixed(1));
+    dot.setAttribute('cy', lastPt[1].toFixed(1));
+    dot.setAttribute('r', '6');
+    svg.querySelector('.t-route-layer').replaceChildren(path, dot);
   }
 
   // Судно — рендер 560 × 92 (кадр 640 × 152, корпус с 50-й единицы); машины на палубе — те же спрайты.
