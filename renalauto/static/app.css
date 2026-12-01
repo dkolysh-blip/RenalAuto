@@ -1935,21 +1935,24 @@ body.site, body.port-page { background: var(--bg); }
    =================================================================================================== */
 
 /* Бесплатный телефон 8-800 и компактная шапка без переполнения */
-.site .top .logo-mark { width: 88px; height: 35px; }
-.site .top .logo-word .lw { height: 17px; }
-.site .top .logo-word.tm small { font-size: 8.5px; letter-spacing: .52em; margin-right: -.52em; }
-.site .top nav { gap: 4px; margin-left: 10px; }
-.site .top nav a { padding: 8px 10px; font-size: 14.5px; }
+.site .top .wrap { gap: 10px; }
+.site .top .logo-mark { width: 78px; height: 31px; }
+.site .top .logo-word .lw { height: 15px; }
+.site .top .logo-word.tm small { font-size: 8px; letter-spacing: .48em; margin-right: -.48em; }
+.site .top nav { gap: 2px; margin-left: 8px; }
+.site .top nav a { padding: 7px 9px; font-size: 14px; white-space: nowrap; }
+.site .top .contacts { gap: 6px; margin-left: auto; flex-shrink: 0; }
 .top-phone { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.1; color: var(--text); text-decoration: none; margin-right: 2px; white-space: nowrap; }
-.top-phone b { font: 700 15.5px/1.1 Onest, system-ui, sans-serif; letter-spacing: -.01em; color: var(--text); }
-.top-phone small { font-size: 10.5px; font-weight: 500; color: var(--muted); }
+.top-phone b { font: 700 14.5px/1.1 Onest, system-ui, sans-serif; letter-spacing: -.01em; color: var(--text); }
+.top-phone small { font-size: 10px; font-weight: 500; color: var(--muted); }
 .top-phone:hover { text-decoration: none; }
 .top-phone:hover b { color: var(--accent); }
-.top-cta { padding: 10px 18px; font-size: 14px; }
-@media (max-width: 1180px) { .top-phone { display: none; } }
+.site .top .tw { padding: 6px 10px; font-size: 12.5px; }
+.site .top .top-cta { padding: 9px 15px; font-size: 13.5px; white-space: nowrap; }
+@media (max-width: 1220px) { .top-phone { display: none; } }
 @media (max-width: 700px) {
-  .site .top .logo-mark { width: 76px; height: 30px; }
-  .site .top .logo-word .lw { height: 14px; }
+  .site .top .logo-mark { width: 72px; height: 28px; }
+  .site .top .logo-word .lw { height: 13.5px; }
   .site .top .top-write { display: none; } /* на телефоне Telegram и MAX всегда закреплены в нижней панели */
 }
 
@@ -2301,8 +2304,9 @@ body.site, body.port-page { background: var(--bg); }
   border: 1px solid rgba(255,255,255,.1);
   box-shadow: 0 20px 50px rgba(0,0,0,.38);
 }
-/* Убираем лишнюю белую плашку-подсказку поверх карты терминала */
-.route-hub .terminal-hud .hud-lot { display: none !important; }
+/* Убираем лишнюю белую плашку-подсказку и всплывашку с зелёной точкой поверх карты терминала */
+.route-hub .terminal-hud .hud-lot,
+.route-hub .t-feed { display: none !important; }
 
 /* 5 шагов маршрута под терминалом: аккуратные тёмные карточки вместо огромных кружков с пунктиром */
 .route-hub .r2-steps {
@@ -2458,22 +2462,46 @@ body.site, body.port-page { background: var(--bg); }
 .final-cta .fc-call { margin: 0; padding: 10px 16px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
 .foot-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cd-what { display: none !important; }
-.port-filter input[type=range] {
+.port-hero .port-filter input[type=range] {
   -webkit-appearance: none;
   appearance: none;
+  height: 28px;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0;
+}
+.port-filter input[type=range]::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--ink) var(--fill, 100%), #e2dfd8 var(--fill, 100%));
-  padding: 0;
+}
+.port-filter input[type=range]::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #e2dfd8;
+}
+.port-filter input[type=range]::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ink);
 }
 .port-filter input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
   border-radius: 50%;
-  background: var(--ink);
-  border: 3px solid #fff;
-  box-shadow: 0 2px 6px rgba(13,14,16,.28);
+  background: #fff;
+  border: 4px solid var(--ink);
+  box-shadow: 0 2px 6px rgba(13,14,16,.22);
+  cursor: pointer;
+}
+.port-filter input[type=range]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  border: 4px solid var(--ink);
   cursor: pointer;
 }
 .reviews2 .rv { align-items: stretch; }

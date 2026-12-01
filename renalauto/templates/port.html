@@ -230,8 +230,8 @@
     <ul class="handover-strip" aria-label="Реальные фото выдач автомобилей клиентам">
       {% for f, model_name, cap in handovers %}
       <li>
-        <button type="button" class="ho-card" data-shot="/static/media/vydachi/{{ f }}.webp" data-shot-cap="{{ model_name }} — {{ cap }}">
-          <img src="/static/media/vydachi/{{ f }}.webp" alt="{{ model_name }} — {{ cap }}" loading="lazy" decoding="async" width="400" height="520">
+        <button type="button" class="ho-card" data-shot="/static/media/vydachi/{{ f }}.webp?v={{ asset_version }}" data-shot-cap="{{ model_name }} — {{ cap }}">
+          <img src="/static/media/vydachi/{{ f }}.webp?v={{ asset_version }}" alt="{{ model_name }} — {{ cap }}" loading="lazy" decoding="async" width="400" height="520">
           <span class="ho-cap"><b>{{ model_name }}</b><small>{{ cap }}</small></span>
         </button>
       </li>
@@ -241,7 +241,7 @@
   <div class="rv">
     <div class="rv-media">
     <figure class="reel" data-reel>
-      <video muted playsinline loop preload="none" poster="/static/media/reel.jpg" width="720" height="900" aria-label="Видео с выдач машин клиентам">
+      <video muted playsinline loop preload="none" poster="/static/media/reel.jpg?v={{ asset_version }}" width="720" height="900" aria-label="Видео с выдач машин клиентам">
         <source src="/static/media/reel.mp4" type="video/mp4">
       </video>
       <span class="reel-badge">Видео реальных выдач</span>

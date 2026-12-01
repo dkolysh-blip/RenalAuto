@@ -19,17 +19,20 @@
   const rub = n => Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' ');
   const mln = n => (n / 1e6).toFixed(n < 1e7 ? 2 : 1).replace(/0$/, '').replace('.', ',') + ' млн ₽';
 
-  // ролик с выдач: без звука играет, пока виден на экране; звук — по кнопке
+  // ролик с выдач: пропускаем чёрную титульную заставку (первые 2.8 сек) и крутим сразу живые кадры выдач
   const reel = document.querySelector('[data-reel]');
   if (reel) {
     const v = reel.querySelector('video'), snd = reel.querySelector('[data-reel-sound]');
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const skipIntro = () => { if (v.currentTime < 2.8) { try { v.currentTime = 2.8; } catch (_) {} } };
+    v.addEventListener('loadedmetadata', skipIntro);
+    v.addEventListener('play', skipIntro);
     new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && (!still || !v.muted)) v.play().catch(() => {}); else if (!e.isIntersecting) v.pause();
+      if (e.isIntersecting && (!still || !v.muted)) { skipIntro(); v.play().catch(() => {}); } else if (!e.isIntersecting) v.pause();
     }, {threshold: .4}).observe(reel);
     snd.addEventListener('click', () => {
       v.muted = !v.muted;
-      if (!v.muted) { v.currentTime = 0; v.play().catch(() => {}); goal('video'); }
+      if (!v.muted) { v.currentTime = 2.8; v.play().catch(() => {}); goal('video'); }
       snd.setAttribute('aria-pressed', String(!v.muted));
       snd.textContent = v.muted ? 'Включить звук' : 'Выключить звук';
     });
