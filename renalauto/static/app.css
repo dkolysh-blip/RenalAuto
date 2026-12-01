@@ -1942,9 +1942,11 @@ body.site, body.port-page { background: var(--bg); }
 .top-phone:hover b { color: var(--accent); }
 @media (max-width: 980px) { .top-phone { display: none; } }
 
-/* Плашка юрлица и договора над главным заголовком */
-.hero-trust-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 13px; font-weight: 500; color: #344054; margin-bottom: 14px; }
-.htp-dot { width: 8px; height: 8px; border-radius: 50%; background: #1d7a46; box-shadow: 0 0 0 3px rgba(29,122,70,.16); flex: none; }
+/* Убираем дешёвые зелёные огоньки/кружки на первом экране и в плашках */
+.h2-facts li:first-child b::after,
+.terminal-hud .hud-live .dot,
+.terminal .fm-pill i,
+.terminal .fm-body small i { display: none !important; }
 
 /* Наглядная 4-колоночная витрина карточек с раскладом цены и кнопкой расчёта */
 .lot-rail.showcase { padding: 28px 0 12px; }

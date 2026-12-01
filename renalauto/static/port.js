@@ -1479,7 +1479,6 @@
     el.innerHTML = `<a class="lr-ph" href="${esc(d.path || '#')}" data-goal="rail_click">
         <img src="${esc(d.photo)}" alt="${esc(label(d))}" loading="lazy" decoding="async">
         <i class="${fresh ? 'fresh' : ''}">${fresh ? 'Только что' : (d.country === 'KR' ? 'Корея' : 'Китай')}</i>
-        <span class="lr-ok">✓ Проходная в РФ</span>
       </a>
       <div class="lr-body">
         <a class="lr-title" href="${esc(d.path || '#')}" data-goal="rail_click"><b>${esc(d.title)}${d.year ? ', ' + d.year : ''}</b></a>

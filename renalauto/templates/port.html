@@ -11,10 +11,6 @@
 <section class="port-hero band band-dark">
   <div class="port-offer hero2">
     <div class="offer-main">
-      <div class="hero-trust-pill">
-        <span class="htp-dot"></span>
-        <span>Работаем по договору · {{ company_legal_name or company }}{% if company_inn %}, ИНН {{ company_inn }}{% endif %}</span>
-      </div>
       <h1>{% if matched %}Привезём <em>{{ matched }}</em> из Кореи и Китая{% else %}Машины из <em>Кореи</em> и <em>Китая</em> с ценой во Владивостоке{% endif %}</h1>
       <p class="hero-sub">Живые объявления с корейских и китайских площадок. Сразу показываем цену с таможней и утильсбором, а до оплаты проверяем страховую историю и кузов.</p>
       <div class="h2-cta">
@@ -98,7 +94,6 @@
           <a class="lr-ph" href="{{ c.path }}" data-goal="rail_click">
             <img src="{{ c.photo }}" alt="{{ c.title }}{% if c.year %} {{ c.year }}{% endif %}" loading="lazy" decoding="async">
             <i>{{ 'Корея' if c.country == 'KR' else 'Китай' }}</i>
-            <span class="lr-ok">✓ Проходная в РФ</span>
           </a>
           <div class="lr-body">
             <a class="lr-title" href="{{ c.path }}" data-goal="rail_click"><b>{{ c.title }}{% if c.year %}, {{ c.year }}{% endif %}</b></a>
