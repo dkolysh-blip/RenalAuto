@@ -2304,10 +2304,24 @@ body.site, body.port-page { background: var(--bg); }
   border: 1px solid rgba(255,255,255,.1);
   box-shadow: 0 20px 50px rgba(0,0,0,.38);
 }
-/* Убираем лишнюю белую плашку-подсказку, верхний HUD и всплывашку с зелёной точкой поверх карты терминала */
+/* Убираем лишние плашки, ценники на асфальте, прыгающие линии и правую колонку из спокойной 3D-сцены порта */
+.route-hub .view-switch,
 .route-hub .terminal-hud,
 .route-hub .terminal-hud .hud-lot,
-.route-hub .t-feed { display: none !important; }
+.route-hub .t-feed,
+.route-hub .t-chips,
+.route-hub .t-tags,
+.route-hub .t-route-layer,
+.route-hub .t-board,
+.route-hub .vlad,
+.route-hub .tk-car { display: none !important; }
+.route-hub .terminal.compact {
+  max-width: 1060px;
+  margin: 0 auto;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,.1);
+  box-shadow: 0 20px 50px rgba(0,0,0,.38);
+}
 
 /* Живая строка статуса текущей машины на маршруте и подсветка траектории */
 .route-hub .tk-car {

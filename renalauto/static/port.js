@@ -96,9 +96,8 @@
   // Две раскладки: широкая (десктоп) и узкая вертикальная полоса в 2 ряда (телефон), судно внизу.
   // Каждое место: где стоит машина и три маршрута — заезд через ворота, выезд обратно и путь к рампе.
   function wideLayout() {
-    // Маршрут слева направо: стоянки Кореи и Китая (2 ряда × 8 крупных мест), внизу море с судном, справа — Владивосток.
-    // Те же числа — в design/blender/port.py (ROUTE): подложка отрисована под эти дороги и места.
-    const W = 1600, H = 660, road = 40, a = 276, apron = 440, quay = 478, rampX = 380, ZW = 570, COLS = 8, VX = 1200;
+    // Чистая симметричная сцена порта без правой колонки карточек (W = 1200: слева Корея 30..600, справа Китай 610..1180, внизу море с паромом, сверху трасса автовоза).
+    const W = 1200, H = 660, road = 40, a = 276, apron = 440, quay = 478, rampX = 380, ZW = 570, COLS = 8;
     const rows = [214, 338];
     const zones = [{zone: 'KR', x0: 30}, {zone: 'CN', x0: 610}];
     const slots = [];
@@ -116,14 +115,14 @@
         });
       }
     }
-    const ship = {x: 70, y: quay + 44, w: 620, h: 102};
+    const ship = {x: 110, y: quay + 44, w: 620, h: 102};
     return {
-      W, H, slots, quay, rampX, cols: COLS, zoom: 1.6, car: 1.7, ship, waterW: VX - 6, shipTo: VX - 16 - ship.x - ship.w,
-      cranes: [], truck: road, vlad: VX,
+      W, H, slots, quay, rampX, cols: COLS, zoom: 1.45, car: 1.7, ship, waterW: W, shipTo: W + 80,
+      cranes: [], truck: road, vlad: null,
       zones: zones.map(z => ({zone: z.zone, title: [z.x0 + 52, 136], stats: [z.x0 + ZW - 14, 136], scale: null})),
       paint(g) {
-        g.innerHTML = `<image href="${ASSETS}/yard-route.webp?v=${V}" width="${W}" height="${H}" preserveAspectRatio="none"/>
-          ${zones.map(z => `${flag(z.zone, z.x0 + 58, 136)}<text x="${z.x0 + 88}" y="136" class="t-zone">${z.zone === 'KR' ? 'КОРЕЯ' : 'КИТАЙ'}</text>`).join('')}
+        g.innerHTML = `<image href="${ASSETS}/yard-route.webp?v=${V}" width="1600" height="${H}" preserveAspectRatio="none"/>
+          ${zones.map(z => `${flag(z.zone, z.x0 + 58, 136)}<text x="${z.x0 + 88}" y="136" class="t-zone">${z.zone === 'KR' ? 'КОРЕЯ · ПУСАН' : 'КИТАЙ · СУЙФЭНЬХЭ'}</text>`).join('')}
           ${barrier(28, road, 'v')}`;
       },
     };
@@ -770,11 +769,10 @@
     openGate.t = setTimeout(() => b.classList.remove('open'), 1400);
   }
 
-  // «Хочу эту»: машина подсвечивается и едет к рампе автовоза
+  // машина спокойно выезжает с места к причалу парома или к трассе автовоза без кричащей обводки
   function toRamp(car, then) {
     if (car.state !== 'parked') return;
     chipOff(car);
-    car.g.classList.add('chosen');
     drive(car, L.slots[car.slot].ramp, 'ramp', () => { car.state = 'at-ramp'; then && then(); });
   }
   function backToSlot(car) {
