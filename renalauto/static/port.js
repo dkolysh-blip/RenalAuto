@@ -1186,12 +1186,20 @@
   }
   setTimeout(nudgeShow, 50000);
   dialog.addEventListener('close', () => { if (sent) nudge.lead = true; });
-  // бюджет, выбранный на первом экране, — первый ответ квиза: окно открывается сразу со второго вопроса
+  // быстрые кнопки бюджета: подставляют бюджет в фильтр и сразу открывают окно подбора на этот бюджет
   document.querySelectorAll('[data-hq]').forEach(b => b.addEventListener('click', () => {
-    openLead({quiz: true});
-    qAns.budget = b.dataset.hq;
+    const val = +b.dataset.hq || 0;
+    const text = val ? `до ${(val / 1e6).toLocaleString('ru-RU', {maximumFractionDigits: 2})} млн ₽` : 'любой бюджет';
+    if (filterForm && budgetRange && val) {
+      budgetRange.value = val;
+      budgetRange.dispatchEvent(new Event('input', {bubbles: true}));
+    }
     goal('quiz_budget');
-    quizGo(1);
+    openLead({
+      title: `Подберём авто ${text}`,
+      note: `Менеджер выберет 3 проверенных варианта ${text} с расчётом таможни и отчётом по истории.`,
+      comment: `Подбор под бюджет: ${text}`,
+    });
   }));
   form.addEventListener('click', e => {
     const opt = e.target.closest('[data-q] [data-v]');
@@ -1439,9 +1447,10 @@
     }
     if (feedQ.length) feedTimer = setTimeout(feedPump, FEED_GAP);
   }
-  // --- лента с фото под схемой: наведение на карточку подсвечивает машину на схеме и наоборот; новые встают первыми
+  // --- витрина с фото: наведение на карточку подсвечивает машину на схеме и наоборот; синхронизируется с фильтром
   const rail = document.querySelector('[data-rail]');
-  const RAIL_MAX = 16;
+  const RAIL_MAX = 12;
+  const railData = new Map((DATA.cars || []).map(d => [d.key, d]));
   const railCard = key => rail && [...rail.children].find(a => a.dataset.key === key);
   function railMark(key) {
     if (!rail) return;
@@ -1449,23 +1458,65 @@
     const a = key && railCard(key);
     if (!a) return;
     a.classList.add('on');
-    rail.scrollTo({left: a.offsetLeft - rail.offsetLeft - 12, behavior: reduce.matches ? 'auto' : 'smooth'});
+  }
+  function renderRailCard(d, fresh = false) {
+    railData.set(d.key, d);
+    const el = document.createElement('article');
+    el.className = 'lr-card' + (fresh ? ' new' : '');
+    el.dataset.key = d.key;
+    const byK = Object.fromEntries((d.lines || []).filter(l => l.rub).map(l => [l.k, l.rub]));
+    const carRub = byK.car ? rub(Math.round(byK.car / 1000) * 1000) : null;
+    const custSum = (byK.duty || 0) + (byK.fees || 0);
+    const custRub = custSum ? rub(Math.round(custSum / 1000) * 1000) : null;
+    const feeRub = byK.fee ? rub(byK.fee) : '50 000';
+    const breakdown = d.turnkey && carRub
+      ? `<span class="lr-breakdown">Авто ${carRub} ₽${custRub ? ` + пошлина и сборы ${custRub} ₽` : ''} + комиссия до ${feeRub} ₽</span>`
+      : '';
+    const sub = [d.mileage && `${esc(d.mileage)} км`, d.cc && `${(d.cc / 1000).toFixed(1).replace('.', ',')} л`, d.fuel && esc(d.fuel.toLowerCase())].filter(Boolean).join(' · ');
+    const price = d.turnkey
+      ? `≈ ${rub(Math.round(d.turnkey / 1e4) * 1e4)} ₽ <em>под ключ во Владивостоке</em>`
+      : d.price ? `≈ ${esc(d.price)} ₽ <em>на площадке</em>` : '<em>цену посчитает менеджер</em>';
+    el.innerHTML = `<a class="lr-ph" href="${esc(d.path || '#')}" data-goal="rail_click">
+        <img src="${esc(d.photo)}" alt="${esc(label(d))}" loading="lazy" decoding="async">
+        <i class="${fresh ? 'fresh' : ''}">${fresh ? 'Только что' : (d.country === 'KR' ? 'Корея' : 'Китай')}</i>
+        <span class="lr-ok">✓ Проходная в РФ</span>
+      </a>
+      <div class="lr-body">
+        <a class="lr-title" href="${esc(d.path || '#')}" data-goal="rail_click"><b>${esc(d.title)}${d.year ? ', ' + d.year : ''}</b></a>
+        <small class="lr-sub">${sub}</small>
+        <div class="lr-price-box">
+          <span class="lr-price">${price}</span>
+          ${breakdown}
+        </div>
+        <div class="lr-acts">
+          <button type="button" class="btn lr-want" data-rail-want="${esc(d.key)}" data-goal="rail_want">Рассчитать с доставкой</button>
+          <a class="lr-more" href="${esc(d.path || '#')}" data-goal="rail_click">Подробнее →</a>
+        </div>
+      </div>`;
+    return el;
   }
   function railAdd(d) {
     if (!rail || !d.photo || !d.path || railCard(d.key)) return;
-    const a = document.createElement('a');
-    a.className = 'lr-card new'; a.href = d.path; a.dataset.key = d.key; a.dataset.goal = 'rail_click';
-    a.innerHTML = `<span class="lr-ph"><img src="${esc(d.photo)}" alt="${esc(label(d))}" loading="lazy" decoding="async"><i class="fresh">Только что</i></span>
-      <b>${esc(label(d))}</b><small>${[d.mileage && `${esc(d.mileage)} км`, esc(d.fuel || '')].filter(Boolean).join(' · ')}</small>
-      <span class="lr-price">${d.turnkey ? `≈ ${rub(Math.round(d.turnkey / 1e4) * 1e4)} ₽ <em>с растаможкой</em>` : d.price ? `≈ ${esc(d.price)} ₽ <em>на площадке</em>` : '<em>цену посчитает менеджер</em>'}</span>`;
-    rail.prepend(a);
+    rail.prepend(renderRailCard(d, true));
     while (rail.children.length > RAIL_MAX) rail.lastElementChild.remove();
-    if (rail.scrollLeft < 40) rail.scrollTo({left: 0});
+  }
+  function railSync(found) {
+    if (!rail) return;
+    const withPhoto = found.filter(d => d.photo && d.path);
+    if (!withPhoto.length) return;
+    rail.replaceChildren(...withPhoto.slice(0, RAIL_MAX).map(d => renderRailCard(d, false)));
   }
   if (rail) {
     const over = e => { const a = e.target.closest('.lr-card'); return a && cars.get(a.dataset.key); };
     rail.addEventListener('pointerover', e => { const c = over(e); if (c && c.state === 'parked' && e.pointerType === 'mouse') c.g.classList.add('hover'); });
     rail.addEventListener('pointerout', e => { const c = over(e); if (c && c !== pop.car) c.g.classList.remove('hover'); });
+    rail.addEventListener('click', e => {
+      const btn = e.target.closest('[data-rail-want]');
+      if (!btn) return;
+      e.preventDefault();
+      const d = railData.get(btn.dataset.railWant) || cars.get(btn.dataset.railWant)?.d;
+      if (d) { goal('rail_want'); openForm(d, cars.get(d.key) || null); }
+    });
   }
 
   function chatAdd(d, {at = Date.now(), fresh = false} = {}) {
@@ -1557,6 +1608,7 @@
       filterOut.append(' ', b);
     }
     switchLot(r.found, lotName());
+    railSync(r.found);
     lotHud();
     if (!r.found.length && filterActive()) suggestNear(my);
   }

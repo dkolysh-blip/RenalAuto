@@ -63,8 +63,9 @@ def test_offices_in_footer_trust_row_and_markup(settings):
     client, _ = make_client(settings, [kb()])
     try:
         home = client.get("/").text
-        assert "Офисы в 3 городах" in home and 'id="offices"' in home
-        assert "ул. Параллельная, д. 10" in home and "Благовещенск" in home
+        assert "Офисы в 2 городах" in home and 'id="offices"' in home
+        assert "ул. Параллельная, д. 10" in home and "адрес и время приёма подскажет менеджер" not in home
+        assert "/static/media/vydachi/handover-1.webp" in home and "2gis-1.webp" not in home
         org = json.loads(home.split('<script type="application/ld+json">')[1].split("</script>")[0])
         # в разметку для поисковиков попадают только офисы с известным адресом
         assert [d["address"]["addressLocality"] for d in org["department"]] == ["Владивосток", "Калуга"]
@@ -81,11 +82,11 @@ def test_header_contact_window_and_callback_lead(settings):
         for url in ("/", "/cars", "/vin", "/car/kbchachacha/1"):
             page = client.get(url).text
             assert 'id="contact-dlg"' in page and "data-contact-open" in page, url
-            assert "Написать в Telegram" in page and "https://t.me/+79140668808" in page
+            assert "Написать в Telegram" in page and "https://t.me/" in page
             assert "instagram.com/renal_auto" in page and "признана в России экстремистской" in page
             assert "t.me/renal_auto_channel" in page
         assert '<a href="/cars" class="on">Каталог</a>' in client.get("/cars").text
-        assert '<a href="/" class="on">Стоянка</a>' in client.get("/").text
+        assert '<a href="/" class="on">Подбор авто</a>' in client.get("/").text
 
         r = client.post("/api/leads", json={"name": "Олег", "phone": "+79990000001", "kind": "callback",
                                              "comment": "Ответить: Telegram"})

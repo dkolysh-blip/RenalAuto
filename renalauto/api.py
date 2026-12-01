@@ -53,7 +53,7 @@ PAGE_SIZE = 24
 POLICY_DATE = "20 октября 2026 г."  # дата редакции /privacy — менять вместе с текстом
 PORT_PER_ZONE = 56  # мест в зоне терминала (Корея / Китай): 4 ряда × 14
 SHOP_LIMIT = 30  # сколько машин бот для покупателей даёт пролистать за один подбор
-RAIL_CARS = 14  # карточек с фото в ленте под схемой стоянки
+RAIL_CARS = 12  # карточек с фото в витрине под схемой стоянки (3 ряда по 4)
 CATALOG_SCAN = 1500  # сколько объявлений перебирает каталог, когда фильтр считается по цене с растаможкой
 PORT_SCAN = 600  # сколько свежих объявлений перебирает пульт подбора
 RATES_REFRESH = 6 * 3600
@@ -636,10 +636,24 @@ def create_app(settings: Settings | None = None, sources: dict[str, Source] | No
                 compared.append(scene_car(car_view(l, rates))["title"] + (f" {l.year}" if l.year else ""))
         if len(compared) >= 2:
             share_title = "Сравнение: " + ", ".join(compared)
+        def _rail_ok(c: dict[str, Any]) -> bool:
+            if not c.get("photo") or not c.get("model_name"):
+                return False
+            t = (c.get("title") or "").strip()
+            mk = (c.get("make") or "").strip()
+            if not t or t.lower() == mk.lower() or t.lower() in {f"{mk.lower()} new", "daewoo new", "chevrolet new"}:
+                return False
+            return True
+
+        rail_kr = [c for c in scene["cars"] if c.get("country") == "KR" and _rail_ok(c)]
+        rail_cn = [c for c in scene["cars"] if c.get("country") == "CN" and _rail_ok(c)]
+        rail_candidates = [c for pair in zip(rail_kr, rail_cn) for c in pair] + rail_kr[len(rail_cn):] + rail_cn[len(rail_kr):]
+        if not rail_candidates:
+            rail_candidates = [c for c in scene["cars"] if c.get("photo")]
         return render(
             request, "port.html", cars=cars, matched=matched, reviews=load_reviews(), share_title=share_title,
             stock=stock, stock_labels=STOCK_STATUS_LABELS,
-            rail=[c for c in scene["cars"] if c.get("photo")][:RAIL_CARS],
+            rail=rail_candidates[:RAIL_CARS],
             base_total=storage.count_passable(),
             scene=json.dumps(scene, ensure_ascii=False).replace("</", "<\\/"),
         )

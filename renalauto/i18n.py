@@ -6,7 +6,7 @@ import re
 
 MAKES: dict[str, str] = {
     # Корея
-    "현대": "Hyundai", "기아": "Kia", "제네시스": "Genesis", "쉐보레": "Chevrolet", "GM대우": "Daewoo",
+    "현대": "Hyundai", "기아": "Kia", "제네시스": "Genesis", "쉐보레(GM대우)": "Chevrolet", "쉐보레": "Chevrolet", "GM대우": "Daewoo",
     "대우": "Daewoo", "르노코리아": "Renault Korea", "르노삼성": "Renault Samsung", "르노": "Renault",
     "KG모빌리티": "KG Mobility", "쌍용": "SsangYong", "벤츠": "Mercedes-Benz", "아우디": "Audi",
     "폭스바겐": "Volkswagen", "볼보": "Volvo", "토요타": "Toyota", "도요타": "Toyota", "렉서스": "Lexus",
@@ -42,11 +42,21 @@ MODELS: dict[str, str] = {
     "스파크": "Spark", "말리부": "Malibu", "트랙스": "Trax", "트레일블레이저": "Trailblazer",
     "이쿼녹스": "Equinox", "볼트": "Bolt", "크루즈": "Cruze", "그랑 콜레오스": "Grand Koleos",
     "콜레오스": "Koleos", "아르카나": "Arkana", "티볼리": "Tivoli", "코란도": "Korando", "렉스턴": "Rexton",
-    "토레스": "Torres",
+    "토레스": "Torres", "다마스": "Damas", "라보": "Labo", "마티즈": "Matiz", "라세티": "Lacetti",
+    "토스카": "Tosca", "윈스톰": "Winstorm", "알페온": "Alpheon", "캡티바": "Captiva", "올란도": "Orlando",
+    "아베오": "Aveo", "임팔라": "Impala", "콜로라도": "Colorado", "트래버스": "Traverse", "타호": "Tahoe",
+    "카마로": "Camaro", "마스터": "Master", "클리오": "Clio", "조에": "Zoe", "트위지": "Twizy", "캡처": "Captur",
+    "무쏘": "Musso", "체어맨": "Chairman", "액티언": "Actyon", "카이런": "Kyron", "로디우스": "Rodius",
+    "이스타나": "Istana", "프라이드": "Pride", "포르테": "Forte", "로체": "Lotze", "오피러스": "Opirus",
+    "세라토": "Cerato", "타스만": "Tasman", "아슬란": "Aslan", "베라크루즈": "Veracruz", "투스카니": "Tuscani",
+    "갤로퍼": "Galloper", "테라칸": "Terracan", "클릭": "Click", "트라제": "Trajet", "쏠라티": "Solati",
+    "마이티": "Mighty",
     # Импорт в Корее
     "5시리즈": "5 Series", "3시리즈": "3 Series", "7시리즈": "7 Series", "E-클래스": "E-Class",
     "C-클래스": "C-Class", "S-클래스": "S-Class",
     # Китай
+    "英仕派": "Inspire", "吉姆尼": "Jimny", "星越L": "Monjaro", "赛图斯": "Seltos", "焕驰": "Pegas",
+    "福瑞迪": "Forte", "奕跑": "KX1", "傲跑": "KX3",
     "汉": "Han", "唐": "Tang", "宋": "Song", "秦": "Qin", "元": "Yuan", "海豹": "Seal", "海豚": "Dolphin",
     "海鸥": "Seagull", "凯美瑞": "Camry", "卡罗拉": "Corolla", "雷凌": "Levin", "汉兰达": "Highlander",
     "亚洲龙": "Avalon", "思域": "Civic", "雅阁": "Accord", "凌派": "Crider", "轩逸": "Sylphy",

@@ -266,6 +266,9 @@ def test_title_leaves_no_hangul():
     assert i18n.title("BMW 1시리즈 (F40) 120i Advantage") == "BMW 1 Series (F40) 120i Advantage"
     assert i18n.title("Renault Korea (삼성) The New QM6 2.0 LPe") == "Renault Korea The New QM6 2.0 LPe"
     assert i18n.title("벤츠 GLC-클래스 X253") == "Mercedes-Benz GLC-Class X253"
+    assert i18n.title("GM대우 뉴 다마스 DLX") == "Daewoo New Damas DLX"
+    assert i18n.title("르노코리아 마스터") == "Renault Korea Master"
+    assert i18n.title("本田 英仕派 2022款") == "Honda Inspire 2022 г."
     assert not i18n.has_foreign(i18n.title("기아 더 뉴 레이 시그니처"))
 
 

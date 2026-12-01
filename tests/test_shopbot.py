@@ -128,8 +128,8 @@ def test_photo_rail_and_bought_cars_sit_under_the_scene(settings):
     client, _ = make_client(settings, [k5])
     try:
         home = client.get("/").text
-        # объявления с фото — лентой сразу под схемой, со ссылкой на машину и ценой с растаможкой
-        assert 'data-rail' in home and 'class="lr-card" href="/car/kbchachacha/2"' in home
+        # объявления с фото — витриной сразу под фильтром, со ссылкой на машину, раскладом и кнопкой расчёта
+        assert 'data-rail' in home and 'class="lr-card"' in home and 'href="/car/kbchachacha/2"' in home and 'data-rail-want="kbchachacha:2"' in home
         assert home.index('data-rail') < home.index('id="route"')
         assert 'id="nalichie"' not in home  # выкупленных машин нет — блока нет
 
