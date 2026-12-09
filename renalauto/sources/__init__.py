@@ -5,11 +5,13 @@ from .base import Source, SourceError
 from .dongchedi import DongchediSource
 from .encar import EncarSource
 from .kbchachacha import KbChachachaSource
+from .tg_channel import TelegramChannelSource
 
 REGISTRY: dict[str, type[Source]] = {
     EncarSource.name: EncarSource,
     DongchediSource.name: DongchediSource,
     KbChachachaSource.name: KbChachachaSource,
+    TelegramChannelSource.name: TelegramChannelSource,
 }
 
 

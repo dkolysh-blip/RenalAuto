@@ -161,3 +161,45 @@ def test_dongchedi_obfuscated_digits(settings):
     listing = DongchediSource(settings).parse_item(item)
     assert listing.price == 80900 and listing.mileage_km == 74600 and listing.location == "石家庄"
     assert listing.extra["new_price_cny"] == 203800
+
+
+def test_tg_channel_parser():
+    from renalauto.sources.tg_channel import parse_channel_html
+
+    sample_html = """
+    <div class="tgme_widget_message" data-post="RenalautoChina/42960">
+      <a class="tgme_widget_message_photo_wrap" style="background-image:url('https://cdn4.telesco.pe/file/test1.jpg')"></a>
+      <a class="tgme_widget_message_photo_wrap" style="background-image:url('https://cdn4.telesco.pe/file/test2.jpg')"></a>
+      <div class="tgme_widget_message_text">
+        ПРЕДСТАВЛЯЕМ ВАМ АВТОМОБИЛЬ ИЗ ЮЖНОЙ КОРЕИ 🇰🇷<br>
+        Вашему вниманию представлен Chevrolet Trailblazer RS 🇰🇷<br>
+        🔹Привод: 4WD<br>🔹Цвет: Красный<br>🔹Год выпуска: 2023-03<br>
+        🔹Пробег: 58.587 км<br>🔹Двигатель: 1.3<br>🔹Мощность двигателя: 156 л.с<br>
+        💰 Цена: 2.328.000₽
+      </div>
+    </div>
+    <div class="tgme_widget_message" data-post="RenalautoChina/42970">
+      <i class="tgme_widget_message_video_thumb" style="background-image:url('https://cdn4.telesco.pe/file/vid1.jpg')"></i>
+      <video src="https://cdn4.telesco.pe/file/vid1.mp4"></video>
+      <div class="tgme_widget_message_text">
+        Вашему вниманию представлен BYD Dolphin Glory Edition 420km 🇨🇳<br>
+        ◾️Привод: 2WD<br>◾️Цвет: Серо-голубой<br>◾️Год выпуска: 2024-03<br>
+        ◾️Пробег: 30000 км<br>◾️Мощность двигателя: 95 л.с<br>◾️Двигатель: Электро<br>
+        🪙 Цена: 1.622.000₽
+      </div>
+    </div>
+    """
+    items = parse_channel_html(sample_html, "RenalautoChina")
+    assert len(items) == 2
+    byd, chevy = items
+    assert byd.external_id == "42970" and byd.country == "CN"
+    assert byd.make == "BYD" and byd.model == "Dolphin"
+    assert byd.fuel == "Электро" and byd.extra["manager_turnkey_rub"] == 1_622_000
+    assert byd.extra["power_hp"] == 95 and byd.extra["video_url"].endswith("vid1.mp4")
+
+    assert chevy.external_id == "42960" and chevy.country == "KR"
+    assert chevy.make == "Chevrolet" and chevy.model == "Trailblazer"
+    assert chevy.year == 2023 and chevy.mileage_km == 58_587
+    assert chevy.extra["manager_turnkey_rub"] == 2_328_000
+    assert chevy.extra["displacement"] == "1300cc" and chevy.extra["power_hp"] == 156
+    assert len(chevy.extra["photos"]) == 2

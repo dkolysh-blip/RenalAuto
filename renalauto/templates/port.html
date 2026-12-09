@@ -51,6 +51,31 @@
       <p class="pf-result" data-pf-result aria-live="polite"></p>
     </form>
 
+    <div class="port-stage-box">
+      <div class="psb-bar">
+        <div class="psb-info">
+          <span class="psb-tag">Живая стоянка · Корея и Китай</span>
+          <span class="psb-hint">Нажмите на любую машину — покажем цену с растаможкой и маршрут</span>
+        </div>
+        {{ view_switch('lot') }}
+      </div>
+      <div class="port-scene-wrap">
+        {# Сцена декоративная: для экранных чтецов — список машин ниже, в .sr-only #}
+        <div class="terminal" id="terminal" aria-hidden="true">
+          <div class="terminal-hud">
+            <span class="hud-live"><span class="dot"></span> <span data-hud="status">Объявления</span></span>
+            <span class="hud-lot" data-hud="lot"></span>
+            <span data-hud="count"></span>
+          </div>
+          <div class="terminal-toasts"></div>
+          <div class="t-feed" data-feed></div>
+          <div class="lot-sign"></div>
+        </div>
+        <div class="port-pop" id="port-pop" hidden></div>
+        <ul class="sr-only">{% for v in cars[:12] %}<li><a href="{{ v.path }}">{{ v.title }}</a></li>{% endfor %}</ul>
+      </div>
+    </div>
+
     {% if stock %}
     <section class="lot-rail stock" id="nalichie" aria-labelledby="stock-title">
       <div class="lr-head">
@@ -97,15 +122,20 @@
         <article class="lr-card" data-key="{{ c.key }}">
           <a class="lr-ph" href="{{ c.path }}" data-goal="rail_click">
             <img src="{{ c.photo }}" alt="{{ c.title }}{% if c.year %} {{ c.year }}{% endif %}" loading="lazy" decoding="async">
-            <i>{{ 'Корея' if c.country == 'KR' else 'Китай' }}</i>
+            <i class="{{ 'verified' if c.verified_calc else '' }}">{{ 'Корея' if c.country == 'KR' else 'Китай' }}{% if c.verified_calc %} · точный расчёт{% endif %}</i>
           </a>
           <div class="lr-body">
             <a class="lr-title" href="{{ c.path }}" data-goal="rail_click"><b>{{ c.title }}{% if c.year %}, {{ c.year }}{% endif %}</b></a>
-            <small class="lr-sub">{% if c.mileage %}{{ c.mileage }} км{% endif %}{% if c.cc %} · {{ (c.cc / 1000)|round(1)|replace('.', ',') }} л{% endif %}{% if c.fuel %} · {{ c.fuel|lower }}{% endif %}</small>
+            <small class="lr-sub">{% if c.mileage %}{{ c.mileage }} км{% endif %}{% if c.cc %} · {{ (c.cc / 1000)|round(1)|replace('.', ',') }} л{% endif %}{% if c.hp %} · {{ c.hp }} л.с.{% endif %}{% if c.drive %} · {{ c.drive }}{% endif %}{% if c.fuel %} · {{ c.fuel|lower }}{% endif %}</small>
             <div class="lr-price-box">
+              {% if c.verified_calc and c.turnkey %}
+              <span class="lr-price">{{ fmt(c.turnkey) }} ₽ <em>во Владивостоке · расчёт менеджера</em></span>
+              <span class="lr-breakdown">С таможней, утильсбором, СБКТС и ЭПТС</span>
+              {% else %}
               <span class="lr-price">{% if c.turnkey %}≈ {{ fmt(c.turnkey|round(-4)) }} ₽ <em>с растаможкой во Владивостоке</em>{% elif c.price %}≈ {{ c.price }} ₽ <em>на площадке</em>{% else %}<em>цену посчитает менеджер</em>{% endif %}</span>
               {% if c.turnkey and by_k.get('car') %}
               <span class="lr-breakdown">Машина {{ fmt((by_k['car'] / 1000)|round|int * 1000) }} ₽{% if customs_rub %} · таможня и утиль {{ fmt((customs_rub / 1000)|round|int * 1000) }} ₽{% endif %} · комиссия до {{ fmt(deal.fee) }} ₽</span>
+              {% endif %}
               {% endif %}
             </div>
             <div class="lr-acts">
@@ -156,32 +186,16 @@
       } %}
       {% set ic = {'search': '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', 'buy': '<path d="M4 7h16l-1.5 9h-13z"/><path d="M8 7V5h8v2M9 11v2M15 11v2"/>', 'ship': '<path d="M3 15h18l-2.5 4.5h-13z"/><path d="M6 15V9h12v6M10 9V5h4v4"/>', 'truck': '<path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3v3h-7"/><circle cx="6.5" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/>', 'docs': '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>', 'keys': '<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/>'} %}
       <div class="r2-head">
-        <div><span class="tk-eb">Как везём · живая стоянка и маршрут</span>
+        <div><span class="tk-eb">Как везём · маршрут и этапы</span>
           <h2 id="track-title"><span data-mode-text="kr">{{ route.kr.title }}</span><span data-mode-text="cn">{{ route.cn.title }}</span></h2>
-          <p class="tk-car" data-route-car aria-live="polite">Нажмите на любую машину на схеме ниже — покажем её расклад цены и путь до Владивостока</p></div>
+          <p class="tk-car" data-route-car aria-live="polite"></p></div>
         <div class="r2-head-controls">
           <div class="tk-tabs" role="group" aria-label="Откуда везём">
             <button type="button" data-vy-mode="kr" aria-pressed="true">Корея — морем</button>
             <button type="button" data-vy-mode="cn" aria-pressed="false">Китай — по суше</button>
           </div>
-          {{ view_switch('lot') }}
         </div>
       </div>
-
-      <div class="terminal-compact-wrap">
-        <div class="terminal compact" id="terminal" aria-hidden="true">
-          <div class="terminal-hud">
-            <span class="hud-live"><span class="dot"></span> <span data-hud="status">Объявления</span></span>
-            <span class="hud-lot" data-hud="lot"></span>
-            <span data-hud="count"></span>
-          </div>
-          <div class="terminal-toasts"></div>
-          <div class="t-feed" data-feed></div>
-          <div class="lot-sign"></div>
-        </div>
-        <div class="port-pop" id="port-pop" hidden></div>
-      </div>
-      <ul class="sr-only">{% for v in cars[:12] %}<li><a href="{{ v.path }}">{{ v.title }}</a></li>{% endfor %}</ul>
 
       {% for m in ['kr', 'cn'] %}
       <ol class="r2-steps" data-steps="{{ m }}">

@@ -205,6 +205,23 @@ def create_app(settings: Settings | None = None, sources: dict[str, Source] | No
             await rates.refresh(force=True)
             await asyncio.sleep(RATES_REFRESH)
 
+    async def sync_tg_channel_forever(storage: Storage) -> None:
+        from .sources.tg_channel import TelegramChannelSource
+        src = TelegramChannelSource(settings)
+        try:
+            while True:
+                try:
+                    items = await src.fetch_latest(limit=12)
+                    for it in items:
+                        storage.upsert(it)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:  # noqa: BLE001
+                    log.warning("tg channel sync failed: %s", exc)
+                await asyncio.sleep(240)
+        finally:
+            await src.aclose()
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         storage = Storage(settings.db_path)
@@ -222,15 +239,17 @@ def create_app(settings: Settings | None = None, sources: dict[str, Source] | No
                                         create_lead=shop_lead, site_url=settings.site_url, company=settings.company_name)
         shop.start()
         rates_task = asyncio.create_task(refresh_rates_forever()) if settings.rates_live else None
+        tg_sync_task = asyncio.create_task(sync_tg_channel_forever(storage)) if settings.poller_enabled else None
         if not settings.admin_token:
             log.warning("ADMIN_TOKEN не задан: заявки и служебные функции недоступны")
         try:
             yield
         finally:
-            if rates_task:
-                rates_task.cancel()
-                with suppress(asyncio.CancelledError):
-                    await rates_task
+            for t in (rates_task, tg_sync_task):
+                if t:
+                    t.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await t
             await poller.stop()
             await shop.aclose()
             await notifier.aclose()
@@ -439,7 +458,25 @@ def create_app(settings: Settings | None = None, sources: dict[str, Source] | No
         l, eur = v.listing, rates.get("EUR")
         engine = engine_kind(l)
         cc, guessed = guess_cc(v) if engine != "ev" else (v.eligibility.displacement_cc, False)
-        if v.price_rub and l.year and eur and (cc or engine == "ev"):
+        mgr_rub = l.extra.get("manager_turnkey_rub")
+        if mgr_rub:
+            years = (date.today().year - l.year) if l.year else 3
+            age = "new" if years < 3 else "mid" if years <= 5 else "old"
+            car["turnkey"] = int(mgr_rub)
+            car["turnkey_from"] = False
+            car["cc_guessed"] = False
+            car["manager_post"] = l.extra.get("tg_post_url") or l.url
+            car["power_hp"] = l.extra.get("power_hp")
+            car["drive"] = l.extra.get("drive")
+            car["calc"] = {"country": l.country, "engine": engine, "age": age, "cc": cc or 0, "price": int(mgr_rub)}
+            car["lines"] = [
+                {"k": "car", "rub": None},
+                {"k": "duty", "rub": None, "note": "включено в расчёт менеджера"},
+                {"k": "fees", "rub": None},
+                {"k": "fee", "rub": settings.deal_fee_rub},
+            ]
+            car["age_note"] = "точный расчёт менеджера из @RenalautoChina"
+        elif v.price_rub and l.year and eur and (cc or engine == "ev"):
             years = date.today().year - l.year
             age = "new" if years < 3 else "mid" if years <= 5 else "old"
             q = turnkey(price_rub=v.price_rub, cc=cc or 0, hp=150, age=age, engine=engine, eur_rub=eur,
@@ -641,19 +678,69 @@ def create_app(settings: Settings | None = None, sources: dict[str, Source] | No
                 return False
             t = (c.get("title") or "").strip()
             mk = (c.get("make") or "").strip()
+            md = (c.get("model_name") or "").strip()
             if not t or t.lower() == mk.lower() or t.lower() in {f"{mk.lower()} new", "daewoo new", "chevrolet new"}:
+                return False
+            if re.match(r"^\d+-го пок", md.lower()):
                 return False
             return True
 
-        rail_kr = [c for c in scene["cars"] if c.get("country") == "KR" and _rail_ok(c)]
-        rail_cn = [c for c in scene["cars"] if c.get("country") == "CN" and _rail_ok(c)]
-        rail_candidates = [c for pair in zip(rail_kr, rail_cn) for c in pair] + rail_kr[len(rail_cn):] + rail_cn[len(rail_kr):]
+        _MICRO_WORDS = ("morning", "spark", "ray", "casper", "damas", "labo", "kiwi", "bingo", "fortwo", "forfour", "mini ev", "fit")
+
+        def _rail_rank(c: dict[str, Any]) -> tuple[int, int, int, int]:
+            t = f"{c.get('title') or ''} {c.get('model_name') or ''}".lower()
+            is_micro = 1 if any(w in t for w in _MICRO_WORDS) or c.get("body") in ("hatch", "van") else 0
+            # На витрине сначала показываем свежие 2022–2024 кроссоверы и седаны с внешним фото _001.._005 и понятным бюджетом
+            ph = c.get("photo") or ""
+            m_num = re.search(r"_(\d{3})\.jpe?g", ph, re.I)
+            bad_angle = 1 if (m_num and int(m_num.group(1)) > 7) else 0
+            tk = c.get("turnkey") or 0
+            good_price = 0 if 1_200_000 <= tk <= 4_200_000 else 1
+            yr = c.get("year") or 0
+            return (is_micro, bad_angle, good_price, -yr)
+
+        rail_kr = sorted([c for c in scene["cars"] if c.get("country") == "KR" and _rail_ok(c)], key=_rail_rank)
+        rail_cn = sorted([c for c in scene["cars"] if c.get("country") == "CN" and _rail_ok(c)], key=_rail_rank)
+        raw_interleaved = [c for pair in zip(rail_kr, rail_cn) for c in pair] + rail_kr[len(rail_cn):] + rail_cn[len(rail_kr):]
+        # Сначала ставим уникальные модели, чтобы в Hero и первом ряду не дублировались две одинаковые машины подряд
+        unique_models: list[dict[str, Any]] = []
+        rest_models: list[dict[str, Any]] = []
+        seen_models: set[tuple[str, str]] = set()
+        for c in raw_interleaved:
+            mk_md = ((c.get("make") or "").lower(), (c.get("model_name") or "").lower())
+            if mk_md not in seen_models:
+                seen_models.add(mk_md)
+                unique_models.append(c)
+            else:
+                rest_models.append(c)
+        rail_candidates = unique_models + rest_models
         if not rail_candidates:
             rail_candidates = [c for c in scene["cars"] if c.get("photo")]
+        tg_rows = storage.search(source="tg", limit=12)
+        tg_rows.sort(
+            key=lambda l: (len(l.extra.get("photos") or []) > 1, int(l.external_id) if l.external_id.isdigit() else 0),
+            reverse=True,
+        )
+        tg_picks = [priced(car_view(l, rates)) for l in tg_rows[:6]]
+        tg_rail = []
+        for v in tg_picks:
+            qc = quote_car(v)
+            qc["verified_calc"] = True
+            qc["hp"] = v.listing.extra.get("power_hp")
+            qc["drive"] = v.listing.extra.get("drive")
+            if len(v.photos) > 1:
+                qc["photo"] = v.photos[1]
+            if qc.get("photo"):
+                tg_rail.append(qc)
+        seen_rail = {c["key"] for c in rail_candidates[:8]}
+        merged_rail = rail_candidates[:8] + [c for c in tg_rail if c["key"] not in seen_rail][:4] + rail_candidates[8:]
+        hero_cars = rail_candidates[:3] or tg_rail[:3]
         return render(
             request, "port.html", cars=cars, matched=matched, reviews=load_reviews(), share_title=share_title,
             stock=stock, stock_labels=STOCK_STATUS_LABELS,
-            rail=rail_candidates[:RAIL_CARS],
+            tg_picks=tg_picks,
+            hero_cars=hero_cars,
+            rail=merged_rail[:RAIL_CARS],
             base_total=storage.count_passable(),
             scene=json.dumps(scene, ensure_ascii=False).replace("</", "<\\/"),
         )
@@ -898,9 +985,37 @@ def create_app(settings: Settings | None = None, sources: dict[str, Source] | No
         if v.price_rub:
             jsonld["offers"] = {"@type": "Offer", "price": v.price_rub, "priceCurrency": "RUB",
                                 "availability": "https://schema.org/InStock", "url": settings.site_url + v.path}
+        flag = "🇰🇷" if listing.country == "KR" else "🇨🇳"
+        origin_txt = "ИЗ ЮЖНОЙ КОРЕИ 🇰🇷" if listing.country == "KR" else "ИЗ КИТАЯ 🇨🇳"
+        cc_txt = f"{v.eligibility.displacement_cc / 1000:.1f} л" if v.eligibility.displacement_cc else (v.fuel or "—")
+        hp_val = listing.extra.get("power_hp")
+        drive_val = listing.extra.get("drive") or "2WD"
+        price_val = fmt_int(round(v.turnkey, -3)) if v.turnkey else (fmt_int(v.price_rub) if v.price_rub else "по запросу")
+        tg_draft = "\n".join([
+            f"ПРЕДСТАВЛЯЕМ ВАМ АВТОМОБИЛЬ {origin_txt}",
+            "",
+            f"Вашему вниманию представлен {v.title}{f' ({listing.year})' if listing.year else ''} {flag}",
+            f"1️⃣ Привод: {drive_val}",
+            f"2️⃣ Цвет: {v.color or listing.extra.get('color') or 'На фото'}",
+            f"3️⃣ Год выпуска: {listing.extra.get('year_month') or listing.year or '—'}",
+            f"4️⃣ Пробег: {fmt_int(listing.mileage_km) + ' км' if listing.mileage_km is not None else '—'}",
+            f"5️⃣ Двигатель: {cc_txt}{f' · {v.fuel}' if v.fuel and v.fuel not in cc_txt else ''}",
+            *( [f"6️⃣ Мощность двигателя: {hp_val} л.с."] if hp_val else [] ),
+            "",
+            f"💰 Цена под ключ во Владивостоке: {price_val} ₽",
+            "(с таможней, утильсбором, СБКТС и ЭПТС по актуальному курсу)",
+            "",
+            f"📐 Все фото, проверка и расчёт до вашего города на сайте:",
+            f"{settings.site_url}{v.path}",
+            "",
+            f"📞 Бесплатно по РФ: {settings.company_hotline or settings.company_phone}",
+            f"📱 Отдел продаж: {settings.company_phone}",
+            f"💬 Канал в MAX: {settings.company_max or 'https://max.ru/channel_renalauto'}",
+        ])
         return render(
             request, "car.html", v=v, similar=similar, desc=describe(v, settings.company_name), history=history,
             share=share_meta(v),
+            tg_draft=tg_draft,
             jsonld=json.dumps(jsonld, ensure_ascii=False).replace("</", "<\\/"),
         )
 

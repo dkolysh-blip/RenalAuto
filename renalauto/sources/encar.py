@@ -124,7 +124,7 @@ def _real_vin(value: Any) -> str | None:
 
 
 def _item_photos(item: dict[str, Any]) -> list[str]:
-    """Фото из элемента выдачи: поле Photo (префикс пути) или список Photos."""
+    """Фото из элемента выдачи: поле Photo (префикс пути) или список Photos (сортируем от _001 — внешний вид кузова)."""
     urls: list[str] = []
     for photo in item.get("Photos") or []:
         if isinstance(photo, dict):
@@ -132,7 +132,9 @@ def _item_photos(item: dict[str, Any]) -> list[str]:
                 if isinstance(value, str) and "carpicture" in value and value.lower().endswith((".jpg", ".jpeg", ".png")):
                     urls.append(value)
                     break
-    return [u for u in dict.fromkeys(_photo_url(u) for u in urls) if u][:30]
+    out = [u for u in dict.fromkeys(_photo_url(u) for u in urls) if u]
+    out.sort(key=lambda u: int(m.group(1)) if (m := re.search(r"_(\d{3})\.jpe?g", u, re.I)) else 999)
+    return out[:30]
 
 
 def _parse_date(value: Any) -> datetime | None:

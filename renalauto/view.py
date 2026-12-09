@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -18,6 +19,7 @@ SOURCE_NAMES = {
     "che168": "Che168",
     "kcar": "K Car",
     "guazi": "Guazi",
+    "tg": "Telegram @RenalautoChina",
 }
 COUNTRY_NAMES = {"KR": "Корея", "CN": "Китай"}
 COUNTRY_FLAGS = {"KR": "🇰🇷", "CN": "🇨🇳"}
@@ -99,6 +101,9 @@ def car_view(listing: Listing, rates: Rates) -> CarView:
     photos = list(extra.get("photos") or [])
     if listing.photo and listing.photo not in photos:
         photos.insert(0, listing.photo)
+    if listing.source == "encar" and len(photos) > 1:
+        # На Encar кадры _001.._004 — внешний вид кузова (3/4 спереди и сбоку), а _015+ — салон, зеркала и кнопки
+        photos.sort(key=lambda u: int(m.group(1)) if (m := re.search(r"_(\d{3})\.jpe?g", u, re.I)) else 999)
     eligibility = evaluate(listing)
     view = CarView(
         listing=listing,
@@ -118,13 +123,15 @@ def car_view(listing: Listing, rates: Rates) -> CarView:
         flag=COUNTRY_FLAGS.get(listing.country, ""),
     )
     specs = [
-        ("Год", extra.get("year_raw") and f"{listing.year} (выпуск {extra['year_raw']})" or listing.year),
+        ("Год", (extra.get("year_raw") or extra.get("year_month")) and f"{listing.year} (выпуск {extra.get('year_raw') or extra.get('year_month')})" or listing.year),
         ("Пробег", listing.mileage_km is not None and f"{fmt_int(listing.mileage_km)} км"),
         ("Двигатель", eligibility.displacement_cc and f"{fmt_int(eligibility.displacement_cc)} см³"),
+        ("Мощность", extra.get("power_hp") and f"{extra['power_hp']} л.с."),
+        ("Привод", extra.get("drive")),
         ("Топливо", view.fuel),
         ("Коробка", view.transmission),
         ("Класс / кузов", view.body),
-        ("Цвет", view.color),
+        ("Цвет", view.color or extra.get("color")),
         ("Город", view.city),
         ("Госномер", listing.plate),
         ("VIN", listing.vin),

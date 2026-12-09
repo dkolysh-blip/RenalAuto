@@ -2313,8 +2313,7 @@ body.site, body.port-page { background: var(--bg); }
 .route-hub .t-tags,
 .route-hub .t-route-layer,
 .route-hub .t-board,
-.route-hub .vlad,
-.route-hub .tk-car { display: none !important; }
+.route-hub .vlad { display: none !important; }
 .route-hub .terminal.compact {
   max-width: 1060px;
   margin: 0 auto;
@@ -2655,4 +2654,158 @@ body.site, body.port-page { background: var(--bg); }
   color: var(--ink) !important;
   border: 1px solid #dfdcd3 !important;
   box-shadow: none !important;
+}
+
+/* ===================================================================================================
+   Полировка порт-дизайна (2026-12-09): порт на первом экране, выравнивание фильтра и карточек
+   =================================================================================================== */
+
+html, body { overflow-x: clip; }
+
+/* Генератор готового поста для @RenalautoChina и MAX на карточке машины (?staff=1) */
+.tg-draft-box { margin-top: 14px; }
+.tg-draft-box summary {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  list-style: none;
+}
+.tg-draft-box summary::-webkit-details-marker { display: none; }
+.tg-draft-box summary b { font-size: 15px; color: var(--text); }
+.tg-draft-box summary small { font-size: 12px; color: var(--muted); }
+.tg-draft-body { margin-top: 12px; display: grid; gap: 10px; }
+.tg-draft-body textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #f6f5f2;
+  font: 400 12.5px/1.45 Onest, system-ui, sans-serif;
+  color: var(--text);
+  resize: vertical;
+}
+
+/* Более собранный ритм первого экрана, чтобы фильтр и 3D-сцена порта сразу читались выше сгиба */
+.port-hero.band { padding-top: 28px; padding-bottom: 44px; }
+.port-offer.hero2 { gap: 16px 36px; margin-bottom: 20px; }
+.h2-facts li { padding: 14px 4px 12px 0; }
+
+/* Выравнивание 5-колоночной панели фильтра над портом */
+.port-hero .port-filter {
+  align-items: start;
+  margin-bottom: 14px;
+  box-shadow: 0 10px 28px -20px rgba(13,14,16,.18);
+}
+.port-hero .port-filter select { height: 42px; }
+.port-hero .port-filter input[type=range] { height: 26px; }
+@media (max-width: 700px) {
+  .port-filter .pf-quick { gap: 5px; }
+  .port-filter .pf-quick button { padding: 6px 4px; font-size: 12px; min-width: max-content; }
+}
+
+/* Контейнер живой 3D-сцены порта на первом экране */
+.port-stage-box {
+  background: #111317;
+  border-radius: 24px;
+  padding: 12px;
+  border: 1px solid rgba(13,14,16,.12);
+  box-shadow: 0 28px 64px -26px rgba(13,14,16,.38);
+  margin-bottom: 24px;
+}
+.psb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 4px 6px 12px;
+  color: #f3f4f6;
+}
+.psb-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: baseline;
+}
+.psb-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.9);
+}
+.psb-hint {
+  font-size: 13px;
+  color: rgba(255,255,255,.62);
+}
+.psb-bar .view-switch {
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.12);
+  margin: 0;
+  padding: 3px;
+}
+.psb-bar .view-switch a {
+  color: rgba(255,255,255,.78);
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.psb-bar .view-switch a[aria-current] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0,0,0,.25);
+}
+
+.port-scene-wrap { position: relative; }
+.port-scene-wrap .terminal {
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,.08);
+  box-shadow: none;
+  max-height: none;
+}
+.port-scene-wrap .t-chips,
+.port-scene-wrap .t-tags,
+.port-scene-wrap .t-board,
+.port-scene-wrap .vlad,
+.port-scene-wrap .t-feed { display: none !important; }
+
+.port-scene-wrap .t-route-layer { opacity: 0; transition: opacity .25s; }
+.port-scene-wrap .terminal:has(.car.chosen) .t-route-layer,
+.port-scene-wrap .terminal .focused .t-route-layer { opacity: 1; }
+
+.port-scene-wrap .terminal-hud {
+  left: 12px;
+  top: 10px;
+  right: auto;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.port-scene-wrap .terminal-hud > span:empty { display: none; }
+.port-scene-wrap .terminal-hud > span {
+  background: rgba(15,17,22,.72);
+  border: 1px solid rgba(255,255,255,.12);
+  color: rgba(255,255,255,.88);
+  backdrop-filter: blur(6px);
+  padding: 4px 10px;
+  font-size: 11.5px;
+}
+.terminal .car:hover .car-glow { stroke: rgba(255,255,255,.92); stroke-width: 2.2; }
+
+/* Витрина карточек и бейджи точного расчёта менеджеров из @RenalautoChina */
+.lot-rail.showcase .lr-ph i.verified {
+  background: #111317;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.18);
+}
+
+/* Спокойные графитовые аватары в отзывах без цветного шума */
+.reviews2 .rv-ava { background: #1c1e24 !important; color: #fff; }
+
+/* Мобильная адаптация сцены порта */
+@media (max-width: 640px) {
+  .port-hero.band { padding-top: 20px; padding-bottom: 32px; }
+  .port-stage-box { padding: 8px; border-radius: 18px; margin-bottom: 18px; }
+  .psb-bar { padding: 4px 4px 10px; gap: 8px; }
+  .psb-hint { font-size: 12px; line-height: 1.3; }
+  .port-scene-wrap .terminal { border-radius: 12px; }
 }

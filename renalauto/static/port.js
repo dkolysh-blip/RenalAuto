@@ -1031,7 +1031,7 @@
     const makes = new Set(list.map(c => c.d.make).filter(Boolean));
     el.textContent = typeof filterActive === 'function' && filterActive()
       ? `Из всей базы: ${lotName()}`
-      : 'Новые объявления в реальном времени · цифры — цена под ключ, млн ₽';
+      : 'Новые объявления в реальном времени';
   }
   function hud() {
     board();
@@ -1585,16 +1585,30 @@
     const custSum = (byK.duty || 0) + (byK.fees || 0);
     const custRub = custSum ? rub(Math.round(custSum / 1000) * 1000) : null;
     const feeRub = byK.fee ? rub(byK.fee) : '50 000';
-    const breakdown = d.turnkey && carRub
-      ? `<span class="lr-breakdown">Машина ${carRub} ₽${custRub ? ` · таможня и утиль ${custRub} ₽` : ''} · комиссия до ${feeRub} ₽</span>`
-      : '';
-    const sub = [d.mileage && `${esc(d.mileage)} км`, d.cc && `${(d.cc / 1000).toFixed(1).replace('.', ',')} л`, d.fuel && esc(d.fuel.toLowerCase())].filter(Boolean).join(' · ');
-    const price = d.turnkey
-      ? `≈ ${rub(Math.round(d.turnkey / 1e4) * 1e4)} ₽ <em>с растаможкой во Владивостоке</em>`
-      : d.price ? `≈ ${esc(d.price)} ₽ <em>на площадке</em>` : '<em>цену посчитает менеджер</em>';
+    const breakdown = d.verified_calc && d.turnkey
+      ? '<span class="lr-breakdown">С таможней, утильсбором, СБКТС и ЭПТС</span>'
+      : d.turnkey && carRub
+        ? `<span class="lr-breakdown">Машина ${carRub} ₽${custRub ? ` · таможня и утиль ${custRub} ₽` : ''} · комиссия до ${feeRub} ₽</span>`
+        : '';
+    const sub = [
+      d.mileage && `${esc(d.mileage)} км`,
+      d.cc && `${(d.cc / 1000).toFixed(1).replace('.', ',')} л`,
+      d.hp && `${esc(d.hp)} л.с.`,
+      d.drive && esc(d.drive),
+      d.fuel && esc(d.fuel.toLowerCase()),
+    ].filter(Boolean).join(' · ');
+    const price = d.verified_calc && d.turnkey
+      ? `${rub(d.turnkey)} ₽ <em>во Владивостоке · расчёт менеджера</em>`
+      : d.turnkey
+        ? `≈ ${rub(Math.round(d.turnkey / 1e4) * 1e4)} ₽ <em>с растаможкой во Владивостоке</em>`
+        : d.price ? `≈ ${esc(d.price)} ₽ <em>на площадке</em>` : '<em>цену посчитает менеджер</em>';
+    const badgeCls = d.verified_calc ? 'verified' : fresh ? 'fresh' : '';
+    const badgeText = d.verified_calc
+      ? `${d.country === 'KR' ? 'Корея' : 'Китай'} · точный расчёт`
+      : fresh ? 'Только что' : (d.country === 'KR' ? 'Корея' : 'Китай');
     el.innerHTML = `<a class="lr-ph" href="${esc(d.path || '#')}" data-goal="rail_click">
         <img src="${esc(d.photo)}" alt="${esc(label(d))}" loading="lazy" decoding="async">
-        <i class="${fresh ? 'fresh' : ''}">${fresh ? 'Только что' : (d.country === 'KR' ? 'Корея' : 'Китай')}</i>
+        <i class="${badgeCls}">${badgeText}</i>
       </a>
       <div class="lr-body">
         <a class="lr-title" href="${esc(d.path || '#')}" data-goal="rail_click"><b>${esc(d.title)}${d.year ? ', ' + d.year : ''}</b></a>
@@ -1635,7 +1649,6 @@
   }
 
   function chatAdd(d, {at = Date.now(), fresh = false} = {}) {
-    if (fresh) railAdd(d);
     if (!feedBox || /^\d/.test(label(d)) || feedHist.some(h => h.d.key === d.key)) return;  // без марки в названии — не в ленту
     const item = {d, at, fresh};
     feedHist.unshift(item); feedHist.length = Math.min(feedHist.length, FEED_HISTORY);

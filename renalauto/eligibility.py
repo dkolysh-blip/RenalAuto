@@ -107,9 +107,17 @@ def evaluate(listing: Listing, today: date | None = None) -> Eligibility:
         badges.append(Badge(code="cn_used", status="ok", title="Вывоз из Китая",
                             detail="Авто с пробегом вывозить можно (ограничение 180 дней — только для новых)"))
 
+    hp = listing.extra.get("power_hp")
     if cc is not None and cc > LOW_UTIL_MAX_CC:
         badges.append(Badge(code="util", status="bad", title="Утильсбор",
                             detail="Объём > 3,0 л — коммерческий утильсбор (сотни тысяч ₽)"))
+    elif isinstance(hp, int) and hp > 0:
+        if hp <= LOW_UTIL_MAX_HP:
+            badges.append(Badge(code="util", status="ok", title=f"Мощность {hp} л.с. ≤ 160 л.с.",
+                                detail="Проходит под льготный утильсбор для физлиц"))
+        else:
+            badges.append(Badge(code="util", status="warn", title=f"Мощность {hp} л.с. > 160 л.с.",
+                                detail="Коммерческий утильсбор (уже учтён в расчёте менеджера)"))
     else:
         badges.append(Badge(code="util", status="warn", title="Мощность ≤ 160 л.с.?",
                             detail="Льготный утильсбор — только до 160 л.с.; на 161+ л.с. сбор от ~750 тыс. ₽. "
@@ -125,8 +133,11 @@ def evaluate(listing: Listing, today: date | None = None) -> Eligibility:
         }[group]
         badges.append(Badge(code="age", status=status, title=f"Возраст: {group}", detail=detail))
 
-    if any(b.status == "bad" for b in badges):
-        verdict: Status = "bad"
+    if listing.source == "tg" and listing.extra.get("manager_turnkey_rub"):
+        verdict = "ok"
+        summary = "Проверено менеджером · точный расчёт цены под ключ во Владивостоке"
+    elif any(b.status == "bad" for b in badges):
+        verdict = "bad"
         summary = "Не проходит: привезти в РФ по обычной схеме нельзя или слишком дорого"
     elif any(b.status == "unknown" for b in badges):
         verdict = "unknown"

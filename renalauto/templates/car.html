@@ -54,8 +54,12 @@
       <table class="specs">
         {% for k, val in v.specs %}<tr><th>{{ k }}</th><td>{{ val }}</td></tr>{% endfor %}
       </table>
+      {% if l.source == 'tg' %}
+      <p class="small muted">Автомобиль проверен нашим специалистом. Цена рассчитана под ключ во Владивостоке с учётом таможенной пошлины, утильсбора, СБКТС и ЭПТС.</p>
+      {% else %}
       <p class="small muted">Оригинальное объявление: <a href="{{ l.url }}" target="_blank" rel="noopener nofollow">{{ v.source_name }} №{{ l.external_id }}</a>.
         Данные переведены автоматически — менеджер перепроверит их по документам.</p>
+      {% endif %}
     </div>
 
     <div class="panel" id="check">
@@ -149,6 +153,16 @@
     </div>
 
     <div class="panel" id="lead">{{ lead_form(v) }}</div>
+
+    {% if tg_draft and request.query_params.get('staff') == '1' %}
+    <details class="panel tg-draft-box" open>
+      <summary><b>Готовый пост для @RenalautoChina и MAX</b> <small>для менеджеров</small></summary>
+      <div class="tg-draft-body">
+        <textarea id="tg-draft-text" readonly rows="12">{{ tg_draft }}</textarea>
+        <button type="button" class="btn ghost block" onclick="navigator.clipboard.writeText(document.getElementById('tg-draft-text').value).then(() => { this.textContent = '✓ Скопировано для Telegram и MAX'; setTimeout(() => { this.textContent = 'Скопировать текст поста'; }, 2500); })">Скопировать текст поста</button>
+      </div>
+    </details>
+    {% endif %}
   </aside>
 </div>
 
