@@ -46,6 +46,7 @@
     <section class="gm-stage-wrap" aria-label="Интерактивный порт">
       <div class="gm-stage studio-dusk" id="gm-stage"></div>
       <div class="gm-tip" id="gm-tip" hidden aria-hidden="true"></div>
+      <div class="gm-car-pill" id="gm-car-pill" hidden aria-hidden="true"></div>
       <div class="gm-toast" id="gm-mission-toast" hidden aria-live="polite"></div>
 
       <!-- Переключатель вида в 3-м акте (Порт / Карта РФ) -->
@@ -115,10 +116,14 @@
           <button type="button" class="gm-pill" data-gm-model="BYD">BYD</button>
         </div>
 
+        <input type="search" class="gm-search" id="gm-search" placeholder="Поиск: Sonata, BMW, Zeekr…" aria-label="Поиск марки или модели">
+
         <div class="gm-dock-meta">
           <span class="gm-count" data-gm-count>Загружаем машины…</span>
           <button type="button" class="gm-pill accent" data-gm-random>Случайный авто</button>
         </div>
+
+        <div class="gm-mob-cards" id="gm-mob-cards" aria-label="Популярные авто на стоянке"></div>
       </footer>
     </section>
 
@@ -137,6 +142,9 @@
         <div class="gm-car-hero">
           <img id="gm-ins-photo" src="" alt="" onerror="this.classList.add('err')">
           <span class="gm-car-badge" id="gm-ins-badge"></span>
+          <button type="button" class="gm-ph-btn prev" data-gm-ph="-1" hidden aria-label="Предыдущее фото">‹</button>
+          <button type="button" class="gm-ph-btn next" data-gm-ph="1" hidden aria-label="Следующее фото">›</button>
+          <span class="gm-ph-count" id="gm-ins-phcnt" hidden>1 / 1</span>
         </div>
 
         <div class="gm-car-title">

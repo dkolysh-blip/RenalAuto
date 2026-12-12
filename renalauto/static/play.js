@@ -6,7 +6,7 @@
   const DATA = JSON.parse(dataEl.textContent);
   const NS = 'http://www.w3.org/2000/svg';
   const ASSETS = '/static/port';
-  const V = '17';
+  const V = '18';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const rub = n => Math.round(n).toLocaleString('ru-RU');
@@ -167,6 +167,7 @@
   let activeZone = 'all';
   let activeBudget = '';
   let activeModel = '';
+  let activeSearch = '';
   let selectedCar = null;
   let ship = { state: 'docked', x: 0, loaded: 12 };
   const cam = { vb: null, anim: 0 };
@@ -380,10 +381,30 @@
   function refreshHotChips() {
     const list = parkedList();
     list.forEach(c => c.chip?.classList.remove('hot'));
-    const kr = list.find(c => c.d.country !== 'CN' && c.d.photo && c.d.turnkey);
-    const cn = list.find(c => c.d.country === 'CN' && c.d.photo && c.d.turnkey);
-    const third = list.find(c => c !== kr && c !== cn && c.d.photo && (c.d.year || 0) >= 2022 && c.d.turnkey);
-    [kr, cn, third].filter(Boolean).forEach(c => c.chip?.classList.add('hot'));
+    const picks = [];
+    const pickFar = pred => list.find(c => !picks.includes(c) && c.d.photo && c.d.turnkey && pred(c)
+      && picks.every(p => Math.abs(p.slot - c.slot) >= 4));
+    const krLeft = pickFar(c => c.d.country !== 'CN' && L.slots[c.slot].col <= 3);
+    if (krLeft) picks.push(krLeft);
+    const krRight = pickFar(c => c.d.country !== 'CN' && L.slots[c.slot].col >= 5);
+    if (krRight) picks.push(krRight);
+    const cnAny = pickFar(c => c.d.country === 'CN');
+    if (cnAny) picks.push(cnAny);
+    picks.forEach(c => c.chip?.classList.add('hot'));
+  }
+
+  function renderMobCards() {
+    const box = document.getElementById('gm-mob-cards');
+    if (!box) return;
+    const cards = parkedList().filter(c => c.d.photo).slice(0, 8);
+    box.innerHTML = cards.map(c => {
+      const d = c.d;
+      const price = d.turnkey ? `≈ ${mln(d.turnkey)}` : 'по запросу';
+      return `<button type="button" class="gm-mc" data-mc-key="${esc(d.key)}">
+        <img src="${esc(d.photo)}" alt="" loading="lazy">
+        <div><b>${esc(label(d))}</b><strong>${esc(price)}</strong></div>
+      </button>`;
+    }).join('');
   }
 
   const tipEl = document.getElementById('gm-tip');
@@ -449,11 +470,11 @@
 
   function updateCount() {
     const el = document.querySelector('[data-gm-count]');
-    if (!el) return;
     const list = parkedList();
     const kr = list.filter(c => c.d.country !== 'CN').length;
-    const filtered = !!(activeBudget || activeModel || activeZone !== 'all');
-    el.textContent = `${filtered ? 'Найдено: ' : ''}${list.length} авто · KR ${kr} · CN ${list.length - kr}`;
+    const filtered = !!(activeBudget || activeModel || activeSearch || activeZone !== 'all');
+    if (el) el.textContent = `${filtered ? 'Найдено: ' : ''}${list.length} авто · KR ${kr} · CN ${list.length - kr}`;
+    renderMobCards();
   }
 
   // --- Плавная фильтрация без сброса сцены ---
@@ -463,7 +484,8 @@
     const params = { ...extraParams };
     if (activeZone !== 'all') params.country = activeZone;
     if (activeBudget) params.budget = activeBudget;
-    if (activeModel) params.q = activeModel;
+    const q = activeSearch || activeModel;
+    if (q) params.q = q;
 
     let found = DATA.cars;
     try {
@@ -475,7 +497,7 @@
     } catch (_) {}
     if (my !== filterSeq) return;
 
-    const filtered = !!(activeBudget || activeModel || activeZone !== 'all' || Object.keys(extraParams).length);
+    const filtered = !!(activeBudget || activeModel || activeSearch || activeZone !== 'all' || Object.keys(extraParams).length);
     const cap = filtered ? 20 : 17;
     const byZone = { KR: 0, CN: 0 };
     const targets = [];
@@ -552,6 +574,7 @@
         done && done();
       }
     }
+    positionCarPill();
     raf = moving ? requestAnimationFrame(frame) : 0;
   }
 
@@ -671,15 +694,24 @@
       const isActive = name === selectedCity.name;
       const isHub = name === 'Владивосток';
       const dy = name === 'Москва' ? -14 : 18;
-      return `<g class="map-node ${isActive ? 'active' : isHub ? 'hub' : ''}">
+      return `<g class="map-node ${isActive ? 'active' : isHub ? 'hub' : ''}" data-map-city="${name}">
+        <circle class="gm-map-node-hit" cx="${c.x}" cy="${c.y}" r="18"/>
         <circle cx="${c.x}" cy="${c.y}" r="${isActive ? 7 : 4.5}"/>
         <text x="${c.x}" y="${c.y + dy}" text-anchor="middle">${name}</text>
       </g>`;
     }).join('');
 
+    // Детализированный векторный силуэт побережья РФ, Сахалина, Камчатки, Кореи и Японии
+    const rfCoast = 'M118 258 L128 214 L152 178 L195 142 L245 128 L272 104 L322 108 L354 88 L405 92 L438 72 L492 78 L536 68 L576 82 L630 88 L685 78 L735 92 L808 108 L890 128 L948 168 L915 198 L892 246 L868 228 L852 252 L878 292 L886 355 L864 402 L832 418 L792 406 L748 416 L690 404 L634 408 L575 376 L512 356 L458 352 L405 362 L352 346 L300 356 L248 370 L186 376 L142 354 L118 312 Z';
+    const sakhalin = 'M892 292 L904 298 L902 352 L888 345 Z';
+    const korea = 'M858 416 L882 422 L898 468 L878 480 L856 452 Z';
+    const japan = 'M918 375 L942 390 L934 446 L908 466 L898 446 L915 410 Z';
+
     rfMapSvg.innerHTML = `${grid}
-      <path class="map-land" d="M120 155 L210 110 L350 95 L540 90 L760 115 L915 170 L935 245 L890 310 L875 395 L830 435 L775 415 L680 410 L560 365 L410 350 L290 365 L185 375 L125 325 L135 235 Z"/>
-      <path class="map-land" d="M876 425 L898 430 L895 480 L878 475 Z"/>
+      <path class="map-land" d="${rfCoast}"/>
+      <path class="map-land" d="${sakhalin}"/>
+      <path class="map-land" d="${korea}"/>
+      <path class="map-land" d="${japan}"/>
       <path class="map-arc-bg" d="${fullArc}"/>
       <path class="map-arc" d="${fullArc}"/>
       <g class="map-node hub"><circle cx="${origin.x}" cy="${origin.y}" r="5.5"/><text x="${origin.x}" y="${origin.y + 18}" text-anchor="middle">${origin.name}</text></g>
@@ -708,8 +740,39 @@
     }
   }
 
+  const carPillEl = document.getElementById('gm-car-pill');
+  let pillCar = null;
+  function showCarPill(car) {
+    if (!carPillEl || !car) return;
+    pillCar = car;
+    const d = car.d;
+    const sprite = `${ASSETS}/cars/${spriteOf(d, LENGTH[d.body] ? d.body : 'sedan')}.webp?v=${V}`;
+    const price = d.turnkey ? `≈ ${mln(d.turnkey)}` : 'по запросу';
+    carPillEl.innerHTML = `<img src="${esc(d.photo || sprite)}" alt=""><span><b>${esc(label(d))}</b><small>${esc(price)}</small></span>`;
+    carPillEl.hidden = false;
+    positionCarPill();
+  }
+  function hideCarPill() {
+    pillCar = null;
+    if (carPillEl) { carPillEl.hidden = true; carPillEl.innerHTML = ''; }
+  }
+  function positionCarPill() {
+    if (!carPillEl || !pillCar || pillCar.path === null) {
+      if (pillCar && pillCar.state === 'moving' && routeView === 'port') {} else return;
+    }
+    if (!carPillEl || !pillCar || routeView !== 'port') { if (carPillEl && routeView !== 'port') carPillEl.hidden = true; return; }
+    const wrap = stage.parentElement;
+    const r = pillCar.g.getBoundingClientRect(), s = wrap.getBoundingClientRect();
+    const w = carPillEl.offsetWidth || 160, h = carPillEl.offsetHeight || 38;
+    const left = Math.max(8, Math.min(s.width - w - 8, r.left + r.width / 2 - s.left - w / 2));
+    const top = Math.max(46, Math.min(s.height - h - 8, r.top - s.top - h - 10));
+    carPillEl.style.left = `${left.toFixed(1)}px`;
+    carPillEl.style.top = `${top.toFixed(1)}px`;
+  }
+
   function cancelDispatch() {
     dispatchSeq++;
+    hideCarPill();
     gRoute?.replaceChildren();
     svg?.querySelectorAll('.t-trucks .truck').forEach(el => el.remove());
     gRamp?.classList.remove('retracted');
@@ -764,9 +827,11 @@
       setToast(byShip ? 'Этап 2: выезд на причал Пусана и погрузка на Ro-Ro судно…' : 'Этап 2: подача к трассе и погрузка на автовоз…');
       car.chip?.remove();
       car.state = 'moving';
+      showCarPill(car);
       drive(car, L.slots[backupSlot].ramp, () => {
         if (mySeq !== dispatchSeq) return;
         if (byShip) {
+          hideCarPill();
           car.g.style.opacity = '0';
           ship.loaded = Math.min(deck.length, ship.loaded + 1);
           gShip.querySelectorAll('.deck-car')[ship.loaded - 1]?.setAttribute('opacity', '1');
@@ -798,6 +863,7 @@
             if (mySeq !== dispatchSeq) return;
             drive(car, [end, [end[0], L.truck]], () => {
               if (mySeq !== dispatchSeq) return;
+              hideCarPill();
               car.g.style.opacity = '0';
               const mine = document.createElementNS(NS, 'g');
               mine.setAttribute('transform', onDeck(0));
@@ -966,17 +1032,34 @@
     setPhase('inspect');
   }
 
+  let insPhotos = [], insPhotoIdx = 0;
+  function renderInsPhoto() {
+    const img = document.getElementById('gm-ins-photo');
+    const cnt = document.getElementById('gm-ins-phcnt');
+    const btns = document.querySelectorAll('[data-gm-ph]');
+    if (!img || !selectedCar) return;
+    const d = selectedCar.d;
+    const sprite = `${ASSETS}/cars/${spriteOf(d, LENGTH[d.body] ? d.body : 'sedan')}.webp?v=${V}`;
+    img.classList.remove('err');
+    img.src = insPhotos[insPhotoIdx] || d.photo || sprite;
+    const multi = insPhotos.length > 1;
+    btns.forEach(b => { b.hidden = !multi; });
+    if (cnt) {
+      cnt.hidden = !multi;
+      cnt.textContent = `${insPhotoIdx + 1} / ${insPhotos.length}`;
+    }
+  }
+
   function populateInspector(car) {
     const d = car.d;
     const list = parkedList();
     const idx = Math.max(0, list.indexOf(car));
     document.querySelector('[data-gm-idx]').textContent = `${idx + 1} / ${list.length || 1}`;
 
-    const sprite = `${ASSETS}/cars/${spriteOf(d, LENGTH[d.body] ? d.body : 'sedan')}.webp?v=${V}`;
-    const img = document.getElementById('gm-ins-photo');
-    img.classList.remove('err');
-    img.src = d.photo || sprite;
-    img.alt = label(d);
+    insPhotos = (d.photos && d.photos.length) ? d.photos : (d.photo ? [d.photo] : []);
+    insPhotoIdx = 0;
+    document.getElementById('gm-ins-photo').alt = label(d);
+    renderInsPhoto();
     document.getElementById('gm-ins-badge').textContent = `${d.country === 'CN' ? 'Китай' : 'Корея'}${d.src ? ' · ' + d.src : ''}`;
     document.getElementById('gm-ins-title').textContent = label(d);
     document.getElementById('gm-ins-specs').textContent = [
@@ -1074,15 +1157,18 @@
     const m = b.dataset.gmMission;
     playSfx('click');
     if (m === 'suv25') {
-      activeZone = 'all'; activeBudget = '2500000'; activeModel = '';
+      activeZone = 'all'; activeBudget = '2500000'; activeModel = ''; activeSearch = '';
+      if (searchInput) searchInput.value = '';
       setZone('all');
       await applyFilter({ body: 'suv' });
     } else if (m === 'kr_sedan') {
-      activeZone = 'KR'; activeBudget = ''; activeModel = 'Kia K5';
+      activeZone = 'KR'; activeBudget = ''; activeModel = 'Kia K5'; activeSearch = '';
+      if (searchInput) searchInput.value = '';
       setZone('KR');
       await applyFilter({ body: 'sedan' });
     } else if (m === 'cn_fresh') {
-      activeZone = 'CN'; activeBudget = ''; activeModel = '';
+      activeZone = 'CN'; activeBudget = ''; activeModel = ''; activeSearch = '';
+      if (searchInput) searchInput.value = '';
       setZone('CN');
       await applyFilter({ year_from: '2023' });
     }
@@ -1123,6 +1209,8 @@
     if (phase === 'lobby') setPhase('explore');
     const m = b.dataset.gmModel;
     activeModel = activeModel === m ? '' : m;
+    activeSearch = '';
+    if (searchInput) searchInput.value = '';
     document.querySelectorAll('[data-gm-model]').forEach(x => x.classList.toggle('on', x.dataset.gmModel === activeModel));
     applyFilter();
   }));
@@ -1147,12 +1235,72 @@
   }));
 
   document.querySelectorAll('#gm-r-cities [data-city]').forEach(b => b.addEventListener('click', () => {
-    playSfx('click');
-    document.querySelectorAll('#gm-r-cities [data-city]').forEach(x => x.classList.remove('on'));
-    b.classList.add('on');
-    selectedCity = { name: b.dataset.city, add: b.dataset.add === '' ? null : +b.dataset.add };
-    updateRouteEstimate();
+    setCity(b.dataset.city, b.dataset.add === '' ? null : +b.dataset.add);
   }));
+
+  function setCity(name, addOverride) {
+    playSfx('click');
+    const btn = document.querySelector(`#gm-r-cities [data-city="${name}"]`);
+    document.querySelectorAll('#gm-r-cities [data-city]').forEach(x => x.classList.toggle('on', x === btn));
+    const add = addOverride !== undefined ? addOverride : (btn?.dataset.add === '' ? null : +(btn?.dataset.add || 0));
+    selectedCity = { name, add };
+    updateRouteEstimate();
+  }
+
+  rfMapSvg?.addEventListener('click', e => {
+    const node = e.target.closest('[data-map-city]');
+    if (!node) return;
+    setCity(node.dataset.mapCity);
+  });
+
+  document.querySelectorAll('#gm-r-stages li').forEach(li => li.addEventListener('click', () => {
+    if (!selectedCar) return;
+    playSfx('click');
+    const st = +li.dataset.st;
+    setStageProgress(st);
+    setRouteView(st <= 1 ? 'port' : 'map');
+    const stageToast = [
+      'Этап 1: проверка истории, пробега и толщины ЛКП на площадке…',
+      selectedCar.d.country === 'CN' ? 'Этап 2: подача и погрузка авто на автовоз…' : 'Этап 2: погрузка на Ro-Ro паром в порту Пусан…',
+      selectedCar.d.country === 'CN' ? 'Этап 3: переход границы Суйфэньхэ → Уссурийск…' : 'Этап 3: морской фрахт Пусан → Владивосток…',
+      'Этап 4: таможенное оформление во Владивостоке и выпуск ЭПТС…',
+      `Этап 5: готова к выдаче (${selectedCity.name}) — можно оформлять бронь`,
+    ][st];
+    if (stageToast) setToast(stageToast);
+  }));
+
+  document.querySelectorAll('[data-gm-ph]').forEach(b => b.addEventListener('click', () => {
+    if (insPhotos.length < 2) return;
+    playSfx('click');
+    insPhotoIdx = (insPhotoIdx + Number(b.dataset.gmPh) + insPhotos.length) % insPhotos.length;
+    renderInsPhoto();
+  }));
+
+  const searchInput = document.getElementById('gm-search');
+  let searchT = 0;
+  searchInput?.addEventListener('input', () => {
+    clearTimeout(searchT);
+    searchT = setTimeout(() => {
+      if (phase === 'lobby') setPhase('explore');
+      activeSearch = searchInput.value.trim();
+      if (activeSearch) {
+        activeModel = '';
+        document.querySelectorAll('[data-gm-model]').forEach(x => x.classList.remove('on'));
+      }
+      applyFilter();
+    }, 300);
+  });
+
+  document.getElementById('gm-mob-cards')?.addEventListener('click', e => {
+    const mc = e.target.closest('[data-mc-key]');
+    if (!mc) return;
+    const car = cars.get(mc.dataset.mcKey);
+    if (car) { playSfx('ignite'); inspectCar(car); }
+  });
+
+  stage.addEventListener('click', e => {
+    if (phase === 'lobby' && !e.target.closest('.car')) { playSfx('click'); setPhase('explore'); }
+  });
 
   let ordChannel = 'Telegram';
   document.querySelectorAll('#gm-ord-chan [data-chan]').forEach(b => b.addEventListener('click', () => {
@@ -1250,4 +1398,18 @@
   }
   refreshHotChips();
   updateCount();
+
+  // Лёгкий фоновый трафик: проезд автовоза по верхней трассе в режиме ожидания
+  if (!reduce.matches) {
+    setInterval(() => {
+      if (document.hidden || (phase !== 'explore' && phase !== 'lobby')) return;
+      const { g } = makeTruck();
+      const anim = g.animate([
+        { transform: `translate(-180px, ${L.truck}px)`, opacity: 1, offset: 0 },
+        { transform: `translate(${L.W + 40}px, ${L.truck}px)`, opacity: 1, offset: 0.92 },
+        { transform: `translate(${L.W + 180}px, ${L.truck}px)`, opacity: 0, offset: 1 },
+      ], { duration: 10500, easing: 'linear' });
+      anim.onfinish = () => g.remove();
+    }, 18000);
+  }
 })();

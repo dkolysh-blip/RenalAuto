@@ -185,11 +185,17 @@ def scene_color(v: CarView) -> str:
     return COMMON_COLORS[key % len(COMMON_COLORS)]
 
 
-# машины, у которых есть спрайт из настоящей 3D-модели (design/blender/real_cars.py): (марка, слово в модели) → файл
+# машины, у которых есть спрайт из настоящей 3D-модели (design/blender/real_cars.py и design/build_car_sprites.py): (марка, слово в модели) → файл
 REAL_SPRITES = [
     ("Hyundai", "Tucson", "hyundai-tucson"), ("Hyundai", "Santa Fe", "hyundai-santafe24"), ("Hyundai", "Ioniq 5", "hyundai-ioniq5"),
+    ("Hyundai", "Sonata", "hyundai-sonata"), ("Hyundai", "Avante", "hyundai-sonata"), ("Hyundai", "Palisade", "hyundai-palisade"),
+    ("Hyundai", "Grandeur", "genesis-g80"), ("Hyundai", "Staria", "kia-carnival"),
+    ("Kia", "K5", "kia-k5"), ("Kia", "Sportage", "kia-sportage"), ("Kia", "Sorento", "kia-sorento"), ("Kia", "Carnival", "kia-carnival"),
+    ("Genesis", "G80", "genesis-g80"), ("Genesis", "GV80", "hyundai-palisade"),
+    ("BMW", "5", "bmw-5"), ("BMW", "3", "bmw-5"),
     ("Chery", "Tiggo 8", "chery-tiggo8"), ("BYD", "Seal", "byd-seal"), ("BYD", "Song", "byd-song"),
     ("Geely", "Monjaro", "geely-monjaro"), ("Geely", "Xingyue L", "geely-monjaro"),
+    ("Zeekr", "001", "zeekr-001"),
 ]
 
 
@@ -233,6 +239,7 @@ def scene_car(v: CarView) -> dict[str, Any]:
         "fuel": v.fuel,
         "price": fmt_int(v.price_rub) if v.price_rub else None,
         "photo": v.photos[0] if v.photos else None,
+        "photos": v.photos[:6],
         "path": v.path,
         "verdict": v.eligibility.verdict,
         "body": scene_body(v),

@@ -22,12 +22,16 @@ def test_play_page_renders_scene_and_hud(settings):
         assert 'id="gm-order"' in res.text
         assert 'id="gm-map-layer"' in res.text
         assert 'id="gm-garage"' in res.text
+        assert 'id="gm-search"' in res.text
+        assert 'id="gm-mob-cards"' in res.text
+        assert 'id="gm-car-pill"' in res.text
         assert 'data-gm-mission=' in res.text
         assert 'data-gm-sfx' in res.text
         m = re.search(r'<script id="play-data" type="application/json">(.*?)</script>', res.text, re.S)
         assert m, "missing play-data JSON"
         payload = json.loads(m.group(1))
         assert isinstance(payload["cars"], list) and len(payload["cars"]) == 1
+        assert "photos" in payload["cars"][0]
         assert "rates" in payload
     finally:
         client.__exit__(None, None, None)
