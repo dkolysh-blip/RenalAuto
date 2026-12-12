@@ -20,6 +20,10 @@ def test_play_page_renders_scene_and_hud(settings):
         assert 'id="gm-inspector"' in res.text
         assert 'id="gm-route"' in res.text
         assert 'id="gm-order"' in res.text
+        assert 'id="gm-map-layer"' in res.text
+        assert 'id="gm-garage"' in res.text
+        assert 'data-gm-mission=' in res.text
+        assert 'data-gm-sfx' in res.text
         m = re.search(r'<script id="play-data" type="application/json">(.*?)</script>', res.text, re.S)
         assert m, "missing play-data JSON"
         payload = json.loads(m.group(1))

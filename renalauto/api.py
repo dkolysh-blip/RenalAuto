@@ -749,17 +749,34 @@ def create_app(settings: Settings | None = None, sources: dict[str, Source] | No
     async def play_page(request: Request) -> HTMLResponse:
         """Бесшовный игровой режим заказа авто: стоянка → осмотр → маршрут → бронь без перезагрузки."""
         storage = storage_of(request)
-        cars, seen = [], set()
+        _micro = ("morning", "spark", "ray", "casper", "damas", "labo", "kiwi", "bingo", "fortwo", "forfour", "mini ev", "fit")
+
+        def _play_rank(c: dict[str, Any]) -> tuple[int, int, int, int]:
+            has_ph = 0 if c.get("photo") else 1
+            t = f"{c.get('title') or ''} {c.get('model_name') or ''}".lower()
+            is_micro = 1 if (any(w in t for w in _micro) or c.get("body") in ("hatch", "van")) else 0
+            tk = c.get("turnkey") or 0
+            good_price = 0 if 1_400_000 <= tk <= 4_500_000 else 1
+            fresh = 0 if (c.get("year") or 0) >= 2021 else 1
+            return (has_ph, is_micro + good_price + fresh, -(c.get("year") or 0), tk)
+
+        quoted: list[dict[str, Any]] = []
+        seen: set[str] = set()
         for country in ("KR", "CN"):
-            for l in storage.search(country=country, passable_only=True, limit=PORT_PER_ZONE):
-                if l.key not in seen and len([c for c in cars if c.listing.country == country]) < PORT_PER_ZONE:
-                    seen.add(l.key)
-                    cars.append(car_view(l, rates))
+            zone_cars: list[dict[str, Any]] = []
+            for l in storage.search(country=country, passable_only=True, limit=PORT_PER_ZONE * 2):
+                if l.key in seen:
+                    continue
+                seen.add(l.key)
+                v = car_view(l, rates)
+                guess_cc(v)
+                zone_cars.append(quote_car(v))
+            zone_cars.sort(key=_play_rank)
+            quoted.extend(zone_cars[:PORT_PER_ZONE])
+
         cur = {c: rates.get(c) for c in ("CNY", "KRW", "EUR")}
-        for c in cars:
-            guess_cc(c)
         scene = {
-            "cars": [quote_car(c) for c in cars],
+            "cars": quoted,
             "demo": request.query_params.get("demo") == "1",
             "rates": {k: v for k, v in cur.items() if v},
             "rates_source": rates.source,

@@ -6,7 +6,7 @@
   const DATA = JSON.parse(dataEl.textContent);
   const NS = 'http://www.w3.org/2000/svg';
   const ASSETS = '/static/port';
-  const V = '16';
+  const V = '17';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const rub = n => Math.round(n).toLocaleString('ru-RU');
@@ -14,6 +14,52 @@
   const short = n => (n / 1e6).toFixed(1).replace('.', ',');
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const label = d => d.year ? `${d.title} ${d.year}` : d.title;
+
+  // --- Опциональный синтезированный UI-звук (по умолчанию выключен) ---
+  let sfxOn = false;
+  let audioCtx = null;
+  function playSfx(kind) {
+    if (!sfxOn) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      if (kind === 'ignite') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.14);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.start(now); osc.stop(now + 0.19);
+      } else if (kind === 'dispatch') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.22);
+        gain.gain.setValueAtTime(0.045, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now); osc.stop(now + 0.26);
+      } else if (kind === 'done') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.09);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.start(now); osc.stop(now + 0.29);
+      } else {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(420, now);
+        gain.gain.setValueAtTime(0.025, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now); osc.stop(now + 0.07);
+      }
+    } catch (_) {}
+  }
 
   const M = 9, SPRITE = { w: 3 * M, h: 6 * M };
   const LENGTH = { sedan: 4.8, suv: 4.6, hatch: 3.9, van: 5.1 };
@@ -58,7 +104,7 @@
   }
 
   function layout40() {
-    const W = 1200, H = 660, road = 40, a = 276, apron = 440, quay = 478, rampX = 380, ZW = 570, COLS = 10;
+    const W = 1200, H = 660, road = 40, a = 276, apron = 440, quay = 478, rampX = 380, COLS = 10;
     const rows = [214, 338];
     const zones = [{ zone: 'KR', x0: 30 }, { zone: 'CN', x0: 610 }];
     const slots = [];
@@ -113,7 +159,7 @@
   }
 
   // --- Состояние сцены и игры ---
-  let L, svg, gYard, gCars, gShip, gRamp, gChips, gBoard, gRoute, deck = [];
+  let L, svg, gYard, gCars, gShip, gRamp, gMoorings, gChips, gBoard, gRoute, deck = [];
   const cars = new Map();
   let occupied = [];
   let theme = 'dusk';
@@ -129,8 +175,11 @@
   const SPEED = 220;
 
   let dispatchSeq = 0;
-  let dispatchState = null; // { car, backupSlot }
+  let dispatchState = null;
+  let routeView = 'port';
   let selectedCity = { name: 'Владивосток', add: 0 };
+  const garage = [];
+  let orderBatch = null;
 
   function setTheme(next) {
     theme = next === 'day' ? 'day' : 'dusk';
@@ -163,6 +212,10 @@
     </defs>
     <g class="t-yard"></g>
     <g class="t-ship"></g>
+    <g class="t-moorings" stroke="rgba(226,232,240,.42)" stroke-width="1.3" stroke-dasharray="3 2" fill="none">
+      <path d="M120 474 Q145 504 176 534"/>
+      <path d="M600 474 Q585 506 565 544"/>
+    </g>
     <g class="t-ramp">
       <rect x="${L.rampX - 16}" y="${L.quay - 2}" width="32" height="50" rx="2" fill="#232831" stroke="rgba(255,255,255,.16)" stroke-width="1"/>
       <line x1="${L.rampX - 11}" y1="${L.quay}" x2="${L.rampX - 11}" y2="${L.quay + 45}" stroke="#d3221c" stroke-width="1.4" stroke-opacity=".75"/>
@@ -175,6 +228,7 @@
     stage.appendChild(svg);
     gYard = svg.querySelector('.t-yard');
     gShip = svg.querySelector('.t-ship');
+    gMoorings = svg.querySelector('.t-moorings');
     gRamp = svg.querySelector('.t-ramp');
     gChips = svg.querySelector('.t-chips');
     gCars = svg.querySelector('.t-cars');
@@ -323,6 +377,15 @@
     car.chip = g;
   }
 
+  function refreshHotChips() {
+    const list = parkedList();
+    list.forEach(c => c.chip?.classList.remove('hot'));
+    const kr = list.find(c => c.d.country !== 'CN' && c.d.photo && c.d.turnkey);
+    const cn = list.find(c => c.d.country === 'CN' && c.d.photo && c.d.turnkey);
+    const third = list.find(c => c !== kr && c !== cn && c.d.photo && (c.d.year || 0) >= 2022 && c.d.turnkey);
+    [kr, cn, third].filter(Boolean).forEach(c => c.chip?.classList.add('hot'));
+  }
+
   const tipEl = document.getElementById('gm-tip');
   function hideTip() {
     if (!tipEl) return;
@@ -362,6 +425,7 @@
     g.addEventListener('click', () => {
       if (phase === 'route' || phase === 'order' || phase === 'done') return;
       hideTip();
+      playSfx('ignite');
       inspectCar(car);
     });
     gCars.appendChild(g);
@@ -394,14 +458,13 @@
 
   // --- Плавная фильтрация без сброса сцены ---
   let filterSeq = 0;
-  async function applyFilter() {
+  async function applyFilter(extraParams = {}) {
     const my = ++filterSeq;
-    const params = {};
+    const params = { ...extraParams };
     if (activeZone !== 'all') params.country = activeZone;
     if (activeBudget) params.budget = activeBudget;
     if (activeModel) params.q = activeModel;
 
-    // Если фильтров нет — берём исходную сцену + /api/port/cars
     let found = DATA.cars;
     try {
       const r = await fetch('/api/port/cars?' + new URLSearchParams(params));
@@ -412,7 +475,7 @@
     } catch (_) {}
     if (my !== filterSeq) return;
 
-    const filtered = !!(activeBudget || activeModel || activeZone !== 'all');
+    const filtered = !!(activeBudget || activeModel || activeZone !== 'all' || Object.keys(extraParams).length);
     const cap = filtered ? 20 : 17;
     const byZone = { KR: 0, CN: 0 };
     const targets = [];
@@ -434,6 +497,7 @@
         }
       }
     }
+    refreshHotChips();
     updateCount();
   }
 
@@ -550,11 +614,98 @@
     toastEl.hidden = false;
   }
 
+  // --- Интерактивная карта доставки по РФ (Фаза 3Б) ---
+  const mapLayer = document.getElementById('gm-map-layer');
+  const rfMapSvg = document.getElementById('gm-rf-map');
+  const CITY_META = {
+    'Владивосток': { x: 855, y: 392, km: '0 км по РФ', eta: '2–3 недели до выдачи' },
+    'Новосибирск': { x: 472, y: 295, km: '~5 800 км автовозом', eta: '4–5 недель до выдачи' },
+    'Калуга': { x: 186, y: 248, km: '~9 200 км автовозом', eta: '5–6 недель до выдачи' },
+    'Москва': { x: 204, y: 224, km: '~9 100 км автовозом', eta: '5–6 недель до выдачи' },
+    'Краснодар': { x: 168, y: 342, km: '~9 800 км автовозом', eta: '5–7 недель до выдачи' },
+    'Другой город': { x: 340, y: 272, km: 'Расчёт маршрута по РФ', eta: 'Точный срок подскажет менеджер' },
+  };
+  const STAGE_PHOTOS = {
+    kr: [
+      { step: 'Этап 01 · Выкуп', title: 'Осмотр на площадке в Корее', img: '/static/media/route/busan-cranes.webp' },
+      { step: 'Этап 02 · Погрузка', title: 'Бронирование и заезд на Ro-Ro паром', img: '/static/media/route/busan.webp' },
+      { step: 'Этап 03 · Море', title: 'Фрахт Пусан — Владивосток', img: '/static/media/route/ship.webp' },
+      { step: 'Этап 04 · Таможня', title: 'Таможенная очистка и ЭПТС', img: '/static/media/route/vlad.webp' },
+      { step: 'Этап 05 · Выдача', title: 'Передача ключей владельцу', img: '/static/media/route/keys.webp' },
+    ],
+    cn: [
+      { step: 'Этап 01 · Выкуп', title: 'Проверка лота в Китае', img: '/static/media/route/suifenhe.webp' },
+      { step: 'Этап 02 · Погрузка', title: 'Подача на автовоз у границы', img: '/static/media/route/truck-cn-near.webp' },
+      { step: 'Этап 03 · Граница', title: 'Переход Суйфэньхэ — Уссурийск', img: '/static/media/route/truck-cn.webp' },
+      { step: 'Этап 04 · Таможня', title: 'Таможенная очистка и ЭПТС', img: '/static/media/route/vlad.webp' },
+      { step: 'Этап 05 · Выдача', title: 'Передача ключей владельцу', img: '/static/media/route/keys.webp' },
+    ],
+  };
+
+  function setRouteView(view) {
+    routeView = view === 'map' ? 'map' : 'port';
+    document.querySelectorAll('[data-gm-route-view]').forEach(b => b.classList.toggle('on', b.dataset.gmRouteView === routeView));
+    if (mapLayer) mapLayer.hidden = routeView !== 'map';
+    stage.classList.toggle('tilt-3d', routeView === 'port');
+    if (routeView === 'map') renderRfMap();
+  }
+
+  function renderRfMap() {
+    if (!rfMapSvg || !selectedCar) return;
+    const isCn = selectedCar.d.country === 'CN';
+    const origin = isCn ? { x: 816, y: 416, name: 'Суйфэньхэ' } : { x: 886, y: 468, name: 'Пусан' };
+    const vlad = CITY_META['Владивосток'];
+    const dest = CITY_META[selectedCity.name] || CITY_META['Москва'];
+
+    const leg1Ctrl = [(origin.x + vlad.x) / 2 + 12, (origin.y + vlad.y) / 2 - 14];
+    const leg1D = `M${origin.x} ${origin.y} Q${leg1Ctrl[0]} ${leg1Ctrl[1]} ${vlad.x} ${vlad.y}`;
+    const hasLeg2 = selectedCity.name !== 'Владивосток';
+    const leg2Ctrl = [(vlad.x + dest.x) / 2, Math.min(vlad.y, dest.y) - 95];
+    const leg2D = hasLeg2 ? `M${vlad.x} ${vlad.y} Q${leg2Ctrl[0]} ${leg2Ctrl[1]} ${dest.x} ${dest.y}` : '';
+    const fullArc = hasLeg2 ? `${leg1D} Q${leg2Ctrl[0]} ${leg2Ctrl[1]} ${dest.x} ${dest.y}` : leg1D;
+
+    const grid = Array.from({ length: 9 }, (_, i) => `<line class="map-grid" x1="${100 + i * 100}" y1="40" x2="${100 + i * 100}" y2="520"/>`).join('')
+      + Array.from({ length: 5 }, (_, i) => `<line class="map-grid" x1="40" y1="${80 + i * 100}" x2="960" y2="${80 + i * 100}"/>`).join('');
+
+    const citiesHtml = Object.entries(CITY_META).filter(([k]) => k !== 'Другой город').map(([name, c]) => {
+      const isActive = name === selectedCity.name;
+      const isHub = name === 'Владивосток';
+      const dy = name === 'Москва' ? -14 : 18;
+      return `<g class="map-node ${isActive ? 'active' : isHub ? 'hub' : ''}">
+        <circle cx="${c.x}" cy="${c.y}" r="${isActive ? 7 : 4.5}"/>
+        <text x="${c.x}" y="${c.y + dy}" text-anchor="middle">${name}</text>
+      </g>`;
+    }).join('');
+
+    rfMapSvg.innerHTML = `${grid}
+      <path class="map-land" d="M120 155 L210 110 L350 95 L540 90 L760 115 L915 170 L935 245 L890 310 L875 395 L830 435 L775 415 L680 410 L560 365 L410 350 L290 365 L185 375 L125 325 L135 235 Z"/>
+      <path class="map-land" d="M876 425 L898 430 L895 480 L878 475 Z"/>
+      <path class="map-arc-bg" d="${fullArc}"/>
+      <path class="map-arc" d="${fullArc}"/>
+      <g class="map-node hub"><circle cx="${origin.x}" cy="${origin.y}" r="5.5"/><text x="${origin.x}" y="${origin.y + 18}" text-anchor="middle">${origin.name}</text></g>
+      ${citiesHtml}
+      <circle r="5" fill="#fff" stroke="#d3221c" stroke-width="2.5">
+        <animateMotion dur="4.6s" repeatCount="indefinite" path="${fullArc}"/>
+      </circle>`;
+
+    document.getElementById('gm-eta-route').textContent = hasLeg2
+      ? `${origin.name.toUpperCase()} → ВЛАДИВОСТОК → ${selectedCity.name.toUpperCase()}`
+      : `${origin.name.toUpperCase()} → ВЛАДИВОСТОК`;
+    document.getElementById('gm-eta-stats').textContent = `${dest.km} · ${dest.eta}`;
+  }
+
   function setStageProgress(activeIdx) {
     document.querySelectorAll('#gm-r-stages li').forEach((li, idx) => {
       li.classList.toggle('done', idx < activeIdx);
       li.classList.toggle('active', idx === activeIdx);
     });
+    const pack = selectedCar?.d.country === 'CN' ? STAGE_PHOTOS.cn : STAGE_PHOTOS.kr;
+    const item = pack[Math.min(pack.length - 1, Math.max(0, activeIdx))];
+    if (item) {
+      document.getElementById('gm-map-step').textContent = item.step;
+      document.getElementById('gm-map-title').textContent = item.title;
+      document.getElementById('gm-map-img').src = item.img;
+    }
   }
 
   function cancelDispatch() {
@@ -562,6 +713,7 @@
     gRoute?.replaceChildren();
     svg?.querySelectorAll('.t-trucks .truck').forEach(el => el.remove());
     gRamp?.classList.remove('retracted');
+    gMoorings?.classList.remove('retracted');
     setToast('');
     if (ship.state !== 'docked') {
       ship = { state: 'docked', x: 0, loaded: 12 };
@@ -583,24 +735,27 @@
 
   function runDispatch(car) {
     cancelDispatch();
+    setRouteView('port');
     const mySeq = ++dispatchSeq;
     const backupSlot = car.slot;
     dispatchState = { car, backupSlot };
     const byShip = car.d.country !== 'CN';
 
+    playSfx('dispatch');
     setStageProgress(0);
     setToast('Этап 1: проверяем историю, пробег и толщину ЛКП…');
     drawRoute(car);
 
-    const finishArrival = () => {
+    const switchToMapAndFinish = () => {
       if (mySeq !== dispatchSeq) return;
+      setRouteView('map');
       setStageProgress(3);
       setToast('Этап 4: таможенное оформление во Владивостоке и выпуск ЭПТС…');
       setTimeout(() => {
         if (mySeq !== dispatchSeq) return;
         setStageProgress(4);
         setToast(`Этап 5: готова к выдаче (${selectedCity.name}) — можно оформлять бронь`);
-      }, reduce.matches ? 0 : 1700);
+      }, reduce.matches ? 0 : 1800);
     };
 
     setTimeout(() => {
@@ -619,37 +774,27 @@
           setToast('Этап 3: паром отошёл от причала Пусана во Владивосток…');
           ship.state = 'leaving';
           gRamp?.classList.add('retracted');
+          gMoorings?.classList.add('retracted');
           const body = gShip.querySelector('.ship-body');
           body.classList.add('moving');
-          body.style.transition = 'transform 4.2s cubic-bezier(.45,.05,.4,1), opacity .5s';
+          body.style.transition = 'transform 3.6s cubic-bezier(.45,.05,.4,1), opacity .5s';
           requestAnimationFrame(() => { body.style.transform = `translateX(${L.shipTo}px)`; });
           setTimeout(() => {
             if (mySeq !== dispatchSeq) return;
             body.classList.remove('moving');
             body.style.transition = '';
-            ship.x = -L.ship.x - L.ship.w - 60;
-            ship.loaded = 11;
+            ship.x = 0; ship.loaded = 11; ship.state = 'docked';
             paintShip();
-            finishArrival();
-            const backBody = gShip.querySelector('.ship-body');
-            backBody.classList.add('moving');
-            backBody.style.transition = 'transform 4.2s cubic-bezier(.2,.7,.3,1)';
-            requestAnimationFrame(() => { backBody.style.transform = 'translateX(0px)'; });
-            setTimeout(() => {
-              if (mySeq === dispatchSeq) {
-                backBody.classList.remove('moving');
-                backBody.style.transition = '';
-                ship.state = 'docked'; ship.x = 0;
-                gRamp?.classList.remove('retracted');
-              }
-            }, reduce.matches ? 0 : 4200);
-          }, reduce.matches ? 0 : 4200);
+            gRamp?.classList.remove('retracted');
+            gMoorings?.classList.remove('retracted');
+            switchToMapAndFinish();
+          }, reduce.matches ? 0 : 3200);
         } else {
           const end = L.slots[backupSlot].ramp.at(-1);
           const { g, tk, onDeck } = makeTruck();
           const stopX = end[0] + 13 * tk;
           g.animate([{ transform: `translate(${Math.max(-140, stopX - 360)}px, ${L.truck}px)` }, { transform: `translate(${stopX}px, ${L.truck}px)` }],
-            { duration: reduce.matches ? 0 : 1800, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).onfinish = () => {
+            { duration: reduce.matches ? 0 : 1700, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).onfinish = () => {
             if (mySeq !== dispatchSeq) return;
             drive(car, [end, [end[0], L.truck]], () => {
               if (mySeq !== dispatchSeq) return;
@@ -664,19 +809,109 @@
                 { transform: `translate(${stopX}px, ${L.truck}px)`, opacity: 1, offset: 0 },
                 { transform: `translate(${L.W - 20}px, ${L.truck}px)`, opacity: 1, offset: 0.88 },
                 { transform: `translate(${L.W + 80}px, ${L.truck}px)`, opacity: 0, offset: 1 },
-              ], { duration: reduce.matches ? 0 : 3400, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = () => {
+              ], { duration: reduce.matches ? 0 : 2800, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = () => {
                 g.remove();
-                finishArrival();
+                switchToMapAndFinish();
               };
             });
           };
         }
       });
-    }, reduce.matches ? 0 : 750);
+    }, reduce.matches ? 0 : 700);
   }
 
+  // --- Личный гараж (сравнение до 3 машин) ---
+  const garageEl = document.getElementById('gm-garage');
+  const garageItemsEl = document.getElementById('gm-g-items');
+  const garageCmpBtn = document.getElementById('gm-g-cmp');
+  const compareModal = document.getElementById('gm-compare');
+
+  function updateGarageBtn() {
+    const btn = document.querySelector('[data-gm-garage-add]');
+    if (!btn || !selectedCar) return;
+    const saved = garage.some(d => d.key === selectedCar.d.key);
+    btn.textContent = saved ? '✓ В гараже (убрать)' : '+ В гараж для сравнения';
+  }
+
+  function renderGarage() {
+    if (!garageEl || !garageItemsEl) return;
+    garageEl.hidden = garage.length === 0;
+    garageCmpBtn.hidden = garage.length < 2;
+    garageCmpBtn.textContent = `Сравнить (${garage.length})`;
+    garageItemsEl.innerHTML = garage.map((d, idx) => {
+      const sprite = `${ASSETS}/cars/${spriteOf(d, LENGTH[d.body] ? d.body : 'sedan')}.webp?v=${V}`;
+      return `<div class="gm-g-item" data-g-idx="${idx}">
+        <img src="${esc(d.photo || sprite)}" alt="">
+        <span>${esc(d.title)}</span>
+        <button type="button" data-g-del="${idx}" aria-label="Убрать">×</button>
+      </div>`;
+    }).join('');
+    updateGarageBtn();
+  }
+
+  function toggleGarage(car) {
+    if (!car) return;
+    const idx = garage.findIndex(d => d.key === car.d.key);
+    if (idx >= 0) garage.splice(idx, 1);
+    else {
+      if (garage.length >= 3) garage.shift();
+      garage.push(car.d);
+    }
+    playSfx('click');
+    renderGarage();
+  }
+
+  garageItemsEl?.addEventListener('click', e => {
+    const del = e.target.closest('[data-g-del]');
+    if (del) {
+      e.stopPropagation();
+      garage.splice(+del.dataset.gDel, 1);
+      renderGarage();
+      return;
+    }
+    const item = e.target.closest('[data-g-idx]');
+    if (item) {
+      const d = garage[+item.dataset.gIdx];
+      const existing = d && cars.get(d.key);
+      if (existing) inspectCar(existing);
+    }
+  });
+
+  garageCmpBtn?.addEventListener('click', () => {
+    const grid = document.getElementById('gm-cmp-grid');
+    grid.innerHTML = garage.map((d, i) => {
+      const sprite = `${ASSETS}/cars/${spriteOf(d, LENGTH[d.body] ? d.body : 'sedan')}.webp?v=${V}`;
+      const price = d.turnkey ? `≈ ${mln(d.turnkey)}` : 'по запросу';
+      const specs = [d.country === 'CN' ? 'Китай' : 'Корея', d.mileage && `${d.mileage} км`, d.cc && `${(d.cc / 1000).toFixed(1).replace('.', ',')} л`].filter(Boolean).join(' · ');
+      return `<article class="gm-cmp-card">
+        <img src="${esc(d.photo || sprite)}" alt="${esc(label(d))}">
+        <b>${esc(label(d))}</b>
+        <small>${esc(specs)}</small>
+        <strong>${esc(price)}</strong>
+        <button type="button" class="gm-btn ghost full" data-cmp-pick="${i}">Выбрать и проложить путь →</button>
+      </article>`;
+    }).join('');
+    compareModal.hidden = false;
+  });
+
+  document.getElementById('gm-cmp-grid')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-cmp-pick]');
+    if (!b) return;
+    const d = garage[+b.dataset.cmpPick];
+    compareModal.hidden = true;
+    const c = d && cars.get(d.key);
+    if (c) { selectedCar = c; highlightCar(c); setPhase('route'); }
+  });
+
+  document.getElementById('gm-cmp-close')?.addEventListener('click', () => { compareModal.hidden = true; });
+  document.getElementById('gm-cmp-order')?.addEventListener('click', () => {
+    compareModal.hidden = true;
+    orderBatch = garage.slice();
+    if (!selectedCar && garage[0]) selectedCar = cars.get(garage[0].key) || { d: garage[0] };
+    setPhase('order');
+  });
+
   // --- Переключение игровых фаз ---
-  const ORDER = ['lobby', 'explore', 'inspect', 'route', 'order', 'done'];
   function setPhase(next) {
     phase = next;
     document.body.dataset.phase = next;
@@ -690,11 +925,15 @@
 
     if (next === 'lobby' || next === 'explore') {
       cancelDispatch();
+      if (mapLayer) mapLayer.hidden = true;
+      stage.classList.remove('tilt-3d');
       svg.classList.remove('focused');
       gCars.querySelectorAll('.car.focus').forEach(el => el.classList.remove('focus'));
       flyTo(ZONE_VIEWS[activeZone](), 620);
     } else if (next === 'inspect' && selectedCar) {
       cancelDispatch();
+      if (mapLayer) mapLayer.hidden = true;
+      stage.classList.remove('tilt-3d');
       populateInspector(selectedCar);
       svg.classList.add('focused');
       const gDim = svg.querySelector('#gm-dim-g');
@@ -702,6 +941,7 @@
       gDim?.setAttribute('cy', selectedCar.y.toFixed(1));
       flyTo(zoomBoxForCar(selectedCar), 640);
     } else if (next === 'route' && selectedCar) {
+      orderBatch = null;
       svg.classList.remove('focused');
       populateRouteHud(selectedCar);
       flyTo(ZONE_VIEWS.all(), 580);
@@ -756,6 +996,7 @@
     const link = document.getElementById('gm-ins-link');
     link.href = d.path || '/cars';
     link.hidden = !d.path;
+    updateGarageBtn();
   }
 
   function updateRouteEstimate() {
@@ -766,6 +1007,7 @@
     document.querySelector('[data-st-city]').textContent = selectedCity.name === 'Владивосток'
       ? 'Выдача во Владивостоке'
       : `Выдача в г. ${selectedCity.name}`;
+    if (routeView === 'map') renderRfMap();
     if (!base) {
       totalEl.textContent = 'по запросу';
       subEl.textContent = 'Менеджер посчитает авто и доставку';
@@ -795,6 +1037,7 @@
 
   function populateOrderPass(car) {
     const d = car.d;
+    const isBatch = Array.isArray(orderBatch) && orderBatch.length > 1;
     const from = d.country === 'CN' ? 'Суйфэньхэ' : 'Пусан';
     document.getElementById('gm-ord-route').textContent = selectedCity.name === 'Владивосток'
       ? `${from} → Владивосток`
@@ -803,32 +1046,70 @@
     const img = document.getElementById('gm-ord-img');
     img.classList.remove('err');
     img.src = d.photo || sprite;
-    document.getElementById('gm-ord-title').textContent = label(d);
-    document.getElementById('gm-ord-meta').textContent = [d.country === 'CN' ? 'Китай' : 'Корея', d.mileage && `${d.mileage} км`].filter(Boolean).join(' · ');
+    document.getElementById('gm-ord-title').textContent = isBatch
+      ? `Подборка из ${orderBatch.length} авто`
+      : label(d);
+    document.getElementById('gm-ord-meta').textContent = isBatch
+      ? orderBatch.map(x => label(x)).join(' / ')
+      : [d.country === 'CN' ? 'Китай' : 'Корея', d.mileage && `${d.mileage} км`].filter(Boolean).join(' · ');
     const base = d.turnkey || 0;
-    document.getElementById('gm-ord-price').textContent = base
-      ? `≈ ${mln(selectedCity.add ? base + selectedCity.add : base)}`
-      : 'по запросу';
+    document.getElementById('gm-ord-price').textContent = isBatch
+      ? 'сравнение'
+      : base ? `≈ ${mln(selectedCity.add ? base + selectedCity.add : base)}` : 'по запросу';
     document.getElementById('gm-ord-form-box').hidden = false;
     document.getElementById('gm-ord-done').hidden = true;
     document.getElementById('gm-ord-err').hidden = true;
   }
 
   // --- Обработчики интерфейса ---
-  document.querySelector('[data-gm-start]')?.addEventListener('click', () => setPhase('explore'));
+  document.querySelector('[data-gm-sfx]')?.addEventListener('click', e => {
+    sfxOn = !sfxOn;
+    const b = e.currentTarget;
+    b.setAttribute('aria-pressed', String(sfxOn));
+    b.textContent = sfxOn ? '🔊' : '🔇';
+    if (sfxOn) playSfx('click');
+  });
+
+  document.querySelectorAll('[data-gm-mission]').forEach(b => b.addEventListener('click', async () => {
+    const m = b.dataset.gmMission;
+    playSfx('click');
+    if (m === 'suv25') {
+      activeZone = 'all'; activeBudget = '2500000'; activeModel = '';
+      setZone('all');
+      await applyFilter({ body: 'suv' });
+    } else if (m === 'kr_sedan') {
+      activeZone = 'KR'; activeBudget = ''; activeModel = 'Kia K5';
+      setZone('KR');
+      await applyFilter({ body: 'sedan' });
+    } else if (m === 'cn_fresh') {
+      activeZone = 'CN'; activeBudget = ''; activeModel = '';
+      setZone('CN');
+      await applyFilter({ year_from: '2023' });
+    }
+    document.querySelectorAll('[data-gm-budget]').forEach(x => x.classList.toggle('on', x.dataset.gmBudget === activeBudget));
+    document.querySelectorAll('[data-gm-model]').forEach(x => x.classList.toggle('on', x.dataset.gmModel === activeModel));
+    setPhase('explore');
+  }));
+
+  document.querySelector('[data-gm-start]')?.addEventListener('click', () => { playSfx('click'); setPhase('explore'); });
   document.querySelectorAll('[data-gm-random]').forEach(b => b.addEventListener('click', () => {
+    playSfx('ignite');
     const withPhoto = parkedList().filter(c => c.d.photo && c.d.turnkey);
     inspectCar(pick(withPhoto.length ? withPhoto : parkedList()));
   }));
 
   document.querySelectorAll('[data-gm-theme]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.gmTheme)));
+  document.querySelectorAll('[data-gm-route-view]').forEach(b => b.addEventListener('click', () => setRouteView(b.dataset.gmRouteView)));
+
   document.querySelectorAll('[data-gm-zone]').forEach(b => b.addEventListener('click', () => {
+    playSfx('click');
     if (phase === 'lobby') setPhase('explore');
     setZone(b.dataset.gmZone);
     applyFilter();
   }));
 
   document.querySelectorAll('[data-gm-budget]').forEach(b => b.addEventListener('click', () => {
+    playSfx('click');
     if (phase === 'lobby') setPhase('explore');
     activeBudget = b.dataset.gmBudget;
     document.querySelectorAll('[data-gm-budget]').forEach(x => x.classList.toggle('on', x === b));
@@ -838,6 +1119,7 @@
   }));
 
   document.querySelectorAll('[data-gm-model]').forEach(b => b.addEventListener('click', () => {
+    playSfx('click');
     if (phase === 'lobby') setPhase('explore');
     const m = b.dataset.gmModel;
     activeModel = activeModel === m ? '' : m;
@@ -849,6 +1131,7 @@
     if (!b.disabled) setPhase(b.dataset.step);
   }));
   document.querySelectorAll('[data-gm-back]').forEach(b => b.addEventListener('click', () => setPhase(b.dataset.gmBack)));
+  document.querySelector('[data-gm-garage-add]')?.addEventListener('click', () => toggleGarage(selectedCar));
   document.querySelector('[data-gm-go-route]')?.addEventListener('click', () => setPhase('route'));
   document.querySelector('[data-gm-replay]')?.addEventListener('click', () => selectedCar && runDispatch(selectedCar));
   document.querySelector('[data-gm-go-order]')?.addEventListener('click', () => setPhase('order'));
@@ -857,12 +1140,14 @@
   document.querySelectorAll('[data-gm-nav]').forEach(b => b.addEventListener('click', () => {
     const list = parkedList();
     if (!list.length) return;
+    playSfx('click');
     const cur = Math.max(0, list.indexOf(selectedCar));
     const next = list[(cur + Number(b.dataset.gmNav) + list.length) % list.length];
     inspectCar(next);
   }));
 
   document.querySelectorAll('#gm-r-cities [data-city]').forEach(b => b.addEventListener('click', () => {
+    playSfx('click');
     document.querySelectorAll('#gm-r-cities [data-city]').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
     selectedCity = { name: b.dataset.city, add: b.dataset.add === '' ? null : +b.dataset.add };
@@ -894,9 +1179,10 @@
 
     const opts = [...document.querySelectorAll('#gm-r-opts input:checked')].map(i => i.dataset.opt);
     const d = selectedCar?.d;
+    const isBatch = Array.isArray(orderBatch) && orderBatch.length > 1;
     const comment = [
       'Интерактивный терминал (/play)',
-      d ? `Авто: ${label(d)}` : null,
+      isBatch ? `Подборка из гаража: ${orderBatch.map(label).join('; ')}` : (d ? `Авто: ${label(d)}` : null),
       `Город: ${selectedCity.name}`,
       `Связь: ${ordChannel}`,
       opts.length ? `Опции: ${opts.join(', ')}` : null,
@@ -911,16 +1197,19 @@
           source: d?.demo ? null : d?.source || null,
           external_id: d?.demo ? null : d?.id || null,
           budget_rub: d?.turnkey ? (selectedCity.add ? d.turnkey + selectedCity.add : d.turnkey) : null,
-          kind: 'calc', page: '/play', website: form.elements.website.value,
+          kind: isBatch ? 'pick' : 'calc', page: '/play', website: form.elements.website.value,
         }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.detail || 'Не удалось отправить заявку');
+      playSfx('done');
       document.getElementById('gm-ord-id').textContent = body.id ? `#${body.id}` : '';
-      document.getElementById('gm-ord-summary').textContent = `${d ? label(d) : 'Автомобиль'} · доставка в г. ${selectedCity.name}. Направим подробный расчёт в ${ordChannel}.`;
+      document.getElementById('gm-ord-summary').textContent = isBatch
+        ? `Подборка из ${orderBatch.length} авто · доставка в г. ${selectedCity.name}. Подробный расклад направим в ${ordChannel}.`
+        : `${d ? label(d) : 'Автомобиль'} · доставка в г. ${selectedCity.name}. Направим подробный расчёт в ${ordChannel}.`;
       const carLink = document.getElementById('gm-ord-carlink');
       carLink.href = d?.path || '/cars';
-      carLink.hidden = !d?.path;
+      carLink.hidden = isBatch || !d?.path;
       document.getElementById('gm-ord-form-box').hidden = true;
       document.getElementById('gm-ord-done').hidden = false;
       setPhase('done');
@@ -935,6 +1224,7 @@
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+      if (compareModal && !compareModal.hidden) { compareModal.hidden = true; return; }
       if (phase === 'order') setPhase('route');
       else if (phase === 'route') setPhase('inspect');
       else if (phase === 'inspect') setPhase('explore');
@@ -958,5 +1248,6 @@
       if (slot >= 0) { makeCar(d, slot); room[z]--; }
     }
   }
+  refreshHotChips();
   updateCount();
 })();

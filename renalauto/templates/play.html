@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Терминал заказа авто — интерактивный шоурум | {{ company }}</title>
-  <meta name="description" content="Бесшовный интерактивный терминал подбора и заказа авто из Кореи и Китая: выберите машину на стоянке, проверьте цену под ключ и отправьте в путь.">
+  <meta name="description" content="Бесшовный интерактивный терминал подбора и заказа авто из Кореи и Китая: выберите машину на стоянке, проверьте цену под ключ и проследите маршрут в ваш город.">
   <meta name="theme-color" content="#0b0d11">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="stylesheet" href="/static/play.css?v={{ asset_version }}">
@@ -34,6 +34,7 @@
         {% for r in header_rates %}{% if r.code in ('USD', 'EUR', 'CNY', 'KRW') %}<span><b>{{ '1000' if r.per == 1000 }}{{ r.sym }}</b> {{ r.value }}</span>{% endif %}{% endfor %}
       </div>
       {% endif %}
+      <button type="button" class="gm-sfx" data-gm-sfx aria-pressed="false" title="Звук интерфейса">🔇</button>
       <div class="gm-theme" role="group" aria-label="Освещение сцены">
         <button type="button" class="on" data-gm-theme="dusk">Вечер</button>
         <button type="button" data-gm-theme="day">День</button>
@@ -47,10 +48,45 @@
       <div class="gm-tip" id="gm-tip" hidden aria-hidden="true"></div>
       <div class="gm-toast" id="gm-mission-toast" hidden aria-live="polite"></div>
 
+      <!-- Переключатель вида в 3-м акте (Порт / Карта РФ) -->
+      <div class="gm-route-switch" id="gm-route-switch" role="group" aria-label="Вид маршрута">
+        <button type="button" class="on" data-gm-route-view="port">Порт и погрузка</button>
+        <button type="button" data-gm-route-view="map">Карта по РФ</button>
+      </div>
+
+      <!-- Слой бесшовной карты доставки до города РФ (Фаза 3Б) -->
+      <div class="gm-map-layer" id="gm-map-layer" hidden>
+        <svg id="gm-rf-map" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" aria-label="Карта доставки автомобиля в ваш город"></svg>
+        <div class="gm-map-eta" id="gm-map-eta">
+          <span class="gm-eta-kicker" id="gm-eta-route">ПУСАН → ВЛАДИВОСТОК → МОСКВА</span>
+          <b id="gm-eta-stats">~10 400 км · 4–6 недель под ключ</b>
+        </div>
+        <div class="gm-map-photo" id="gm-map-photo">
+          <img id="gm-map-img" src="/static/media/route/busan.webp" alt="">
+          <div class="gm-map-cap">
+            <small id="gm-map-step">Этап 01</small>
+            <b id="gm-map-title">Осмотр и погрузка в порту</b>
+          </div>
+        </div>
+      </div>
+
+      <!-- Личный гараж (до 3 машин для сравнения) -->
+      <div class="gm-garage" id="gm-garage" hidden aria-label="Сохранённые машины для сравнения">
+        <span class="gm-g-lbl">Гараж</span>
+        <div class="gm-g-items" id="gm-g-items"></div>
+        <button type="button" class="gm-btn primary gm-g-cmp" id="gm-g-cmp" hidden>Сравнить</button>
+      </div>
+
+      <!-- Стартовый брифинг с миссиями -->
       <div class="gm-brief" id="gm-brief" role="dialog" aria-label="Старт подбора">
         <span class="gm-badge">Онлайн-терминал · {{ fmt(base_total) if base_total else 'Корея и Китай' }} авто</span>
         <h1>Выберите машину прямо на стоянке</h1>
-        <p>Нажмите на любой автомобиль в Пусане или Суйфэньхэ: проверьте реальный расклад цены под ключ, проложите маршрут доставки в ваш город и зафиксируйте расчёт.</p>
+        <p>Выберите готовый сценарий или нажмите на любой автомобиль в Пусане и Суйфэньхэ — посмотрите живую цену под ключ и маршрут доставки в ваш город.</p>
+        <div class="gm-missions" role="group" aria-label="Быстрые миссии">
+          <button type="button" class="gm-m-btn" data-gm-mission="suv25">Кроссовер до 2,5 млн</button>
+          <button type="button" class="gm-m-btn" data-gm-mission="kr_sedan">Седан из Кореи</button>
+          <button type="button" class="gm-m-btn" data-gm-mission="cn_fresh">Китай 2023+</button>
+        </div>
         <div class="gm-brief-acts">
           <button type="button" class="gm-btn primary" data-gm-start>Выйти на стоянку →</button>
           <button type="button" class="gm-btn ghost" data-gm-random>Случайный авто</button>
@@ -134,6 +170,7 @@
 
         <div class="gm-pfoot">
           <button type="button" class="gm-btn primary full" data-gm-go-route>Выбрать и проложить маршрут →</button>
+          <button type="button" class="gm-btn ghost full" data-gm-garage-add>+ В гараж для сравнения</button>
           <a class="gm-link" id="gm-ins-link" href="/cars" target="_blank" rel="noopener">Открыть полную карточку ↗</a>
         </div>
       </section>
@@ -190,8 +227,22 @@
       </section>
     </aside>
 
+    <!-- Модалка сравнения гаража -->
+    <div class="gm-modal-wrap gm-cmp-wrap" id="gm-compare" hidden role="dialog" aria-modal="true" aria-label="Сравнение сохранённых машин">
+      <div class="gm-cmp-box">
+        <div class="gm-phead">
+          <h2>Сравнение из гаража</h2>
+          <button type="button" class="gm-pass-close" id="gm-cmp-close">Закрыть ×</button>
+        </div>
+        <div class="gm-cmp-grid" id="gm-cmp-grid"></div>
+        <div class="gm-cmp-foot">
+          <button type="button" class="gm-btn primary" id="gm-cmp-order">Отправить всю подборку на расчёт →</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Этап 04: Посадочный талон заказа / Готово -->
-    <div class="gm-modal-wrap" id="gm-order" role="dialog" aria-modal="true" aria-labelledby="gm-ord-head">
+    <div class="gm-modal-wrap gm-order-wrap" id="gm-order" role="dialog" aria-modal="true" aria-labelledby="gm-ord-head">
       <div class="gm-pass">
         <button type="button" class="gm-pass-close" data-gm-back="route" aria-label="Назад к маршруту">← К маршруту</button>
 

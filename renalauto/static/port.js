@@ -5,7 +5,7 @@
   const dataEl = document.getElementById('port-data');
   if (!root || !dataEl) return;
   const NS = 'http://www.w3.org/2000/svg';
-  const ASSETS = '/static/port', V = '16';  // V — поднять после перерендера
+  const ASSETS = '/static/port', V = '17';  // V — поднять после перерендера
   const NIGHT = new URLSearchParams(location.search).get('night') === '1';
   let studioTheme = new URLSearchParams(location.search).get('theme') === 'day' ? 'day' : 'dusk';
   const stageBox = root.closest('.port-stage-box');

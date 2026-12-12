@@ -213,10 +213,12 @@ def build_yard(mode: str, tex_asphalt: Image.Image, tex_concrete: Image.Image, t
 
     # Таможенный КПП на сухопутном выезде со стороны Китая (x = 1094..1130)
     draw.line([(S(1096), S(24)), (S(1096), S(56))], fill=(255, 255, 255, 130), width=S(2.2))  # стоп-линия КПП
-    # Архитектурная будка КПП на обочине под трассой
-    draw.rounded_rectangle([S(1094), S(59), S(1126), S(68)], radius=S(2), fill=kpp_roof, outline=(255, 255, 255, 45), width=S(1))
-    draw.rectangle([S(1098), S(58.5), S(1118), S(61)], fill=kpp_win)
-    # Аккуратная консоль шлагбаума (красно-белый штрих на выезде)
+    # Архитектурный навес таможни через трассу + будка КПП на обочине
+    draw.rounded_rectangle([S(1092), S(20), S(1124), S(59)], radius=S(3), fill=(32, 37, 46, 175) if is_dusk else (72, 78, 88, 170), outline=(255, 255, 255, 45), width=S(1))
+    draw.line([(S(1092), S(21)), (S(1092), S(58))], fill=(211, 34, 28, 220), width=S(2))
+    draw.rounded_rectangle([S(1094), S(60), S(1126), S(69)], radius=S(2), fill=kpp_roof, outline=(255, 255, 255, 45), width=S(1))
+    draw.rectangle([S(1098), S(59.5), S(1118), S(62)], fill=kpp_win)
+    # Консоль шлагбаума (красно-белый штрих на выезде)
     draw.rectangle([S(1101), S(43), S(1103), S(58)], fill=(208, 44, 38, 230))
     draw.rectangle([S(1101), S(47), S(1103), S(51)], fill=(245, 245, 245, 235))
 
@@ -277,11 +279,12 @@ def build_yard(mode: str, tex_asphalt: Image.Image, tex_concrete: Image.Image, t
     # 3. Архитектурный свет / тени
     if is_dusk:
         for lx in (175, 445, 755, 1025):
-            base = add_radial_glow(base, lx, 276, 155, 115, (255, 232, 198, 24))
+            base = add_radial_glow(base, lx, 276, 165, 120, (255, 228, 190, 28))
+            base = add_radial_glow(base, lx, 276, 48, 36, (255, 240, 214, 24))
         for lx in (240, 600, 960):
-            base = add_radial_glow(base, lx, 448, 130, 58, (255, 226, 188, 22))
-            base = add_radial_glow(base, lx, 530, 38, 52, (180, 215, 235, 18))
-        base = add_radial_glow(base, 1110, 46, 75, 32, (255, 212, 150, 26))
+            base = add_radial_glow(base, lx, 448, 135, 62, (255, 224, 182, 24))
+            base = add_radial_glow(base, lx, 520, 44, 56, (175, 212, 238, 20))
+        base = add_radial_glow(base, 1110, 44, 82, 36, (255, 208, 148, 30))
     else:
         sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         sd = ImageDraw.Draw(sh)
