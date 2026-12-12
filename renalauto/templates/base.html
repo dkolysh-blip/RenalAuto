@@ -50,6 +50,8 @@ ym({{ ym_id }},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,we
     </nav>
     <div class="contacts">
       {% if company_hotline %}<a class="top-phone" href="tel:{{ company_hotline|replace(' ', '')|replace('-', '') }}" data-goal="call"><b>{{ company_hotline }}</b><small>бесплатно по РФ</small></a>{% endif %}
+      {% if company_hotline or company_phone %}<a class="top-mob-call" href="tel:{{ (company_hotline or company_phone)|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '') }}" aria-label="Позвонить" data-goal="call"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></a>{% endif %}
+      <button type="button" class="top-mob-cta" data-contact-open data-goal="contact_open">Расчёт</button>
       <button type="button" class="btn top-cta" data-contact-open data-goal="contact_open">Заказать расчёт</button>
       <button type="button" class="top-menu" data-contact-open aria-label="Меню и контакты"><i></i><i></i><i></i></button>
     </div>
@@ -75,21 +77,32 @@ ym({{ ym_id }},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,we
     </div>
     {% block footer_mid %}{% endblock %}
     <div class="foot-contacts">
-      <div class="foot-phones">
-        {% if company_hotline %}<a class="fp-main" href="tel:{{ company_hotline|replace(' ', '')|replace('-', '') }}" data-goal="call"><b>{{ company_hotline }}</b><small>бесплатно по России</small></a>{% endif %}
-        {% if company_phone %}<a class="fp-sub" href="tel:{{ company_phone|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '') }}" data-goal="call">{{ company_phone }}</a>{% endif %}
-        {% if company_email %}<a class="fp-mail" href="mailto:{{ company_email }}" data-goal="email">{{ company_email }}</a>{% endif %}
+      <div class="fo-head">Связаться</div>
+      <div class="foot-contact-card">
+        <div class="foot-phones">
+          {% if company_hotline %}<a class="fp-main" href="tel:{{ company_hotline|replace(' ', '')|replace('-', '') }}" data-goal="call"><b>{{ company_hotline }}</b><small>бесплатно по России</small></a>{% endif %}
+          {% if company_phone or company_email %}
+          <div class="fp-meta">
+            {% if company_phone %}<a class="fp-sub" href="tel:{{ company_phone|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '') }}" data-goal="call">{{ company_phone }}</a>{% endif %}
+            {% if company_phone and company_email %}<span aria-hidden="true">·</span>{% endif %}
+            {% if company_email %}<a class="fp-mail" href="mailto:{{ company_email }}" data-goal="email">{{ company_email }}</a>{% endif %}
+          </div>
+          {% endif %}
+        </div>
+        {% if company_telegram %}<a class="f-primary" href="{{ company_telegram }}" target="_blank" rel="noopener" data-goal="telegram"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M21 4 3.6 10.7c-.8.3-.8 1.4 0 1.7l4.4 1.5 1.7 5.2c.2.7 1.1.9 1.6.3l2.5-2.6 4.5 3.3c.7.5 1.7.1 1.9-.8L22.4 5.3c.2-.9-.6-1.6-1.4-1.3zM8 13.9l9.5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Написать в Telegram</span><i aria-hidden="true">↗</i></a>{% endif %}
       </div>
+      {% if company_telegram_channel or company_max or catalog_bot or company_vk or company_avito or company_2gis or company_instagram %}
+      <div class="fo-head fo-sub">Каналы и отзывы</div>
       <div class="foot-chips">
-        {% if company_telegram %}<a class="f-chip" href="{{ company_telegram }}" target="_blank" rel="noopener" data-goal="telegram">Написать в Telegram ↗</a>{% endif %}
         {% if company_telegram_channel %}<a class="f-chip" href="{{ company_telegram_channel }}" target="_blank" rel="noopener" data-goal="telegram_channel">Telegram-канал ↗</a>{% endif %}
-        {% if company_max %}<a class="f-chip" href="{{ company_max }}" target="_blank" rel="noopener" data-goal="max">Канал в MAX ↗</a>{% endif %}
-        {% if catalog_bot %}<a class="f-chip" href="https://t.me/{{ catalog_bot }}" target="_blank" rel="noopener" data-goal="telegram">Подбор машин в Telegram-боте ↗</a>{% endif %}
+        {% if company_max %}<a class="f-chip" href="{{ company_max }}" target="_blank" rel="noopener" data-goal="max">MAX ↗</a>{% endif %}
+        {% if catalog_bot %}<a class="f-chip" href="https://t.me/{{ catalog_bot }}" target="_blank" rel="noopener" data-goal="telegram">Бот подбора ↗</a>{% endif %}
         {% if company_vk %}<a class="f-chip" href="{{ company_vk }}" target="_blank" rel="noopener" data-goal="vk">ВКонтакте ↗</a>{% endif %}
-        {% if company_avito %}<a class="f-chip" href="{{ company_avito }}" target="_blank" rel="noopener" data-goal="avito">Мы на Авито ↗</a>{% endif %}
-        {% if company_2gis %}<a class="f-chip" href="{{ company_2gis }}" target="_blank" rel="noopener" data-goal="2gis">Мы в 2ГИС{% if company_2gis_rating %} · ★ {{ company_2gis_rating }}{% endif %} ↗</a>{% endif %}
+        {% if company_avito %}<a class="f-chip" href="{{ company_avito }}" target="_blank" rel="noopener" data-goal="avito">Авито ↗</a>{% endif %}
+        {% if company_2gis %}<a class="f-chip" href="{{ company_2gis }}" target="_blank" rel="noopener" data-goal="2gis">2ГИС{% if company_2gis_rating %} · ★ {{ company_2gis_rating }}{% endif %} ↗</a>{% endif %}
         {% if company_instagram %}<a class="f-chip" href="{{ company_instagram }}" target="_blank" rel="noopener" data-goal="instagram">Instagram* ↗</a>{% endif %}
       </div>
+      {% endif %}
       {% if not offices and company_address %}<a class="fo-item" href="{{ company_2gis or '#' }}" target="_blank" rel="noopener"><span class="addr">{{ company_address }}</span></a>{% endif %}
     </div>
   </div>
@@ -111,22 +124,19 @@ ym({{ ym_id }},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,we
     <section class="cdlg-self">
       <h2 id="contact-title">Напишите или позвоните</h2>
       <p class="muted small">Отвечает живой менеджер, без роботов и автоответчиков.</p>
-      <div class="cdlg-list">
-        {% if company_telegram %}<a class="cl" href="{{ company_telegram }}" target="_blank" rel="noopener" data-goal="telegram"><span><b>Написать в Telegram</b><small>личный чат с менеджером</small></span><i class="cl-arr" aria-hidden="true">↗</i></a>{% endif %}
-        {% if company_hotline %}<a class="cl" href="tel:{{ company_hotline|replace(' ', '')|replace('-', '') }}" data-goal="call"><span><b>{{ company_hotline }}</b><small>звонок бесплатный по России</small></span><i class="cl-arr" aria-hidden="true">→</i></a>{% endif %}
-        {% if company_phone %}<a class="cl" href="tel:{{ company_phone|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '') }}" data-goal="call"><span><b>{{ company_phone }}</b><small>мобильный — звонок и SMS</small></span><i class="cl-arr" aria-hidden="true">→</i></a>{% endif %}
-        {% if company_vk %}<a class="cl" href="{{ company_vk }}" target="_blank" rel="noopener" data-goal="vk"><span><b>ВКонтакте</b><small>сообщения группы</small></span><i class="cl-arr" aria-hidden="true">↗</i></a>{% endif %}
-        {% if company_email %}<a class="cl" href="mailto:{{ company_email }}" data-goal="email"><span><b>{{ company_email }}</b><small>почта</small></span><i class="cl-arr" aria-hidden="true">→</i></a>{% endif %}
+      <div class="cdlg-primary">
+        {% if company_telegram %}<a class="cl cl-main" href="{{ company_telegram }}" target="_blank" rel="noopener" data-goal="telegram"><span><b>Telegram</b><small>личный чат ↗</small></span></a>{% endif %}
+        {% if company_hotline %}<a class="cl cl-call" href="tel:{{ company_hotline|replace(' ', '')|replace('-', '') }}" data-goal="call"><span><b>{{ company_hotline }}</b><small>бесплатно по РФ →</small></span></a>{% endif %}
       </div>
-      {% if company_telegram_channel or company_max or company_instagram or catalog_bot %}
-      <p class="cdlg-sub">Где посмотреть машины и выдачи</p>
-      <div class="cdlg-chips">
-        {% if catalog_bot %}<a href="https://t.me/{{ catalog_bot }}" target="_blank" rel="noopener" data-goal="telegram_bot">Бот подбора ↗</a>{% endif %}
+      <div class="cdlg-secondary">
+        {% if company_phone %}<a href="tel:{{ company_phone|replace(' ', '')|replace('-', '')|replace('(', '')|replace(')', '') }}" data-goal="call">{{ company_phone }}</a>{% endif %}
+        {% if company_vk %}<a href="{{ company_vk }}" target="_blank" rel="noopener" data-goal="vk">ВКонтакте ↗</a>{% endif %}
+        {% if company_email %}<a href="mailto:{{ company_email }}" data-goal="email">{{ company_email }}</a>{% endif %}
         {% if company_telegram_channel %}<a href="{{ company_telegram_channel }}" target="_blank" rel="noopener" data-goal="telegram_channel">Telegram-канал ↗</a>{% endif %}
-        {% if company_max %}<a href="{{ company_max }}" target="_blank" rel="noopener" data-goal="max">Канал в MAX ↗</a>{% endif %}
+        {% if company_max %}<a href="{{ company_max }}" target="_blank" rel="noopener" data-goal="max">Канал MAX ↗</a>{% endif %}
+        {% if catalog_bot %}<a href="https://t.me/{{ catalog_bot }}" target="_blank" rel="noopener" data-goal="telegram_bot">Бот подбора ↗</a>{% endif %}
         {% if company_instagram %}<a href="{{ company_instagram }}" target="_blank" rel="noopener" data-goal="instagram">Instagram* ↗</a>{% endif %}
       </div>
-      {% endif %}
     </section>
     <section class="cdlg-back">
       <form class="lead-form cb" data-lead>

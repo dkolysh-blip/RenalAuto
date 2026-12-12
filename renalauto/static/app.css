@@ -2922,3 +2922,137 @@ footer .logo-word.tm small { font-size: 8px; letter-spacing: .42em; margin-right
 .cat-filter select, .port-filter select { text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1000px) and (min-width: 641px) { .cat-filter { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .cat-filter { grid-template-columns: 1fr 1fr; } }
+
+/* ===================================================================================================
+   Спринт 1.5 (2026-12-12): мобильная шапка, контакты/футер, модалка #contact-dlg, витрина и палитра
+   =================================================================================================== */
+
+/* 1. Мобильная шапка: убираем пустоту слева от бургера */
+.top-mob-call, .top-mob-cta { display: none; }
+@media (max-width: 860px) {
+  .top-mob-call {
+    display: grid; place-items: center; width: 38px; height: 38px;
+    border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--text);
+    text-decoration: none; flex: 0 0 auto;
+  }
+  .top-mob-call:hover { border-color: var(--ink); text-decoration: none; }
+}
+@media (max-width: 560px) {
+  .top-mob-cta {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 38px; padding: 0 13px; border-radius: 999px; border: 0;
+    background: var(--ink); color: #fff; font: 600 13px/1 Onest, system-ui, sans-serif;
+    cursor: pointer; white-space: nowrap; flex: 0 0 auto;
+  }
+  .top-mob-cta:hover { background: #2a2c31; }
+  .top-menu { width: 38px; height: 38px; border-radius: 999px; }
+}
+@media (max-width: 400px) {
+  .site .top .logo { gap: 6px; }
+  .site .top .logo-mark { width: 56px; height: 22px; }
+  .site .top .logo-word .lw { height: 12.5px; }
+  .site .top .logo-word.tm small { font-size: 7px; letter-spacing: .34em; margin-right: -.34em; }
+  .site .top .contacts { gap: 6px; }
+}
+
+/* 2. Подвал: карточка связи + главная кнопка Telegram + однострочные чипы */
+.foot-contacts .fo-head { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.foot-contacts .fo-sub { margin-top: 2px; }
+.foot-contact-card {
+  background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.foot-contact-card .fp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--muted); font-size: 13.5px; }
+.foot-contact-card .fp-sub, .foot-contact-card .fp-mail { font-size: 13.5px; font-weight: 500; color: var(--text); text-decoration: none; }
+.foot-contact-card .fp-sub:hover, .foot-contact-card .fp-mail:hover { color: var(--accent); text-decoration: none; }
+.foot-contact-card .f-primary {
+  display: inline-flex; align-items: center; gap: 9px; width: 100%; height: 42px; padding: 0 14px;
+  border-radius: 11px; background: var(--ink); color: #fff; font: 600 13.5px/1 Onest, system-ui, sans-serif;
+  text-decoration: none; transition: background .15s, transform .15s;
+}
+.foot-contact-card .f-primary span { flex: 1; }
+.foot-contact-card .f-primary i { font-style: normal; opacity: .75; }
+.foot-contact-card .f-primary:hover { background: #2a2c31; text-decoration: none; transform: translateY(-1px); }
+.foot-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.foot-chips .f-chip {
+  padding: 7px 12px; border-radius: 999px; font-size: 12.5px; white-space: nowrap;
+  justify-content: center; gap: 4px;
+}
+@media (max-width: 640px) {
+  .foot-contacts { padding-top: 18px; border-top: 1px solid var(--line); }
+  body.port-page footer { padding-bottom: 96px; }
+}
+
+/* 3. Окно контактов #contact-dlg: 2-уровневая иерархия и тёплая палитра */
+.contact-dlg .dialog-close { background: #efede8; color: var(--text); }
+.cdlg-nav a { background: #f1efe9; color: var(--text); }
+.cdlg-back { background: #f6f5f2; border-left-color: var(--line); }
+.cdlg-primary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.cdlg-primary .cl {
+  padding: 13px 14px; border-radius: 14px; border: 1px solid var(--line);
+  text-decoration: none; align-items: flex-start;
+}
+.cdlg-primary .cl b { font-size: 15px; line-height: 1.2; }
+.cdlg-primary .cl small { font-size: 12px; }
+.cdlg-primary .cl-main { background: var(--ink); border-color: var(--ink); color: #fff; }
+.cdlg-primary .cl-main:hover { background: #2a2c31; border-color: #2a2c31; color: #fff; }
+.cdlg-primary .cl-main small { color: rgba(255,255,255,.72); }
+.cdlg-primary .cl-call { background: #fff; color: var(--text); }
+.cdlg-primary .cl-call:hover { background: #faf9f6; border-color: var(--ink); }
+.cdlg-secondary { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.cdlg-secondary a {
+  display: inline-flex; align-items: center; padding: 7px 11px; border-radius: 999px;
+  background: #f6f5f2; border: 1px solid var(--line); color: var(--text);
+  font: 500 12.5px/1.1 Onest, system-ui, sans-serif; text-decoration: none; white-space: nowrap;
+  transition: border-color .15s, background .15s;
+}
+.cdlg-secondary a:hover { border-color: var(--ink); background: #fff; text-decoration: none; }
+@media (max-width: 720px) {
+  .cdlg-grid > section { padding: 14px 16px; }
+  .cdlg-nav { padding: 12px 52px 12px 16px; gap: 6px; }
+  .cdlg-nav a { padding: 7px 10px; font-size: 13px; }
+  .cdlg-primary { margin-top: 10px; gap: 8px; }
+  .cdlg-primary .cl { padding: 11px 12px; }
+  .cdlg-secondary { margin-top: 10px; gap: 6px; }
+  .cdlg-secondary a { padding: 6px 10px; font-size: 12px; }
+}
+@media (max-width: 350px) {
+  .cdlg-primary { grid-template-columns: 1fr; }
+}
+
+/* 4. Витрина #lenta, ритм секций и единая тёплая палитра */
+.lot-rail.showcase .lr-price-box {
+  background: transparent; border-top: 1px solid var(--line); border-radius: 0;
+  padding: 10px 0 2px; margin-top: 6px;
+}
+.lot-rail.showcase .lr-price { font-size: 19px; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.lot-rail.showcase .lr-more {
+  height: 40px; padding: 0 13px; border: 1px solid var(--line); border-radius: 11px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text); background: #fff; transition: border-color .15s, background .15s;
+}
+.lot-rail.showcase .lr-more:hover { border-color: var(--ink); background: var(--bg); }
+@media (max-width: 640px) {
+  .lot-rail.showcase .lr-track.lr-grid {
+    display: grid; grid-template-columns: none; grid-auto-flow: column;
+    grid-auto-columns: 82%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding: 2px 16px 12px; margin: 0 -16px; scrollbar-width: none;
+  }
+  .lot-rail.showcase .lr-track.lr-grid::-webkit-scrollbar { display: none; }
+  .lot-rail.showcase .lr-card { scroll-snap-align: start; }
+}
+
+.quick-pick { background: #edeae3; border-color: transparent; padding: 18px 22px; }
+.qp-btns button { background: #fff; border-color: #dfd9cf; }
+.qp-btns button:hover { border-color: var(--ink); }
+.qp-btns button.qp-cta { background: var(--ink); border-color: var(--ink); color: #fff; }
+.qp-btns button.qp-cta:hover { background: #2a2c31; }
+
+.calc-pick { background: #f3f1ec; border: 1px solid var(--line); border-radius: 16px; }
+@media (max-width: 700px) {
+  .cta-bar.dock {
+    background: rgba(255,255,255,.92);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    box-shadow: 0 -8px 28px rgba(13,14,16,.08);
+  }
+}
