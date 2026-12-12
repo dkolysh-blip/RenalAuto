@@ -1607,7 +1607,7 @@
       ? `${d.country === 'KR' ? 'Корея' : 'Китай'} · точный расчёт`
       : fresh ? 'Только что' : (d.country === 'KR' ? 'Корея' : 'Китай');
     el.innerHTML = `<a class="lr-ph" href="${esc(d.path || '#')}" data-goal="rail_click">
-        <img src="${esc(d.photo)}" alt="${esc(label(d))}" loading="lazy" decoding="async">
+        <img src="${esc(d.photo)}" alt="${esc(label(d))}" loading="lazy" decoding="async" onerror="this.classList.add('img-err')">
         <i class="${badgeCls}">${badgeText}</i>
       </a>
       <div class="lr-body">
@@ -1646,6 +1646,101 @@
       const d = railData.get(btn.dataset.railWant) || cars.get(btn.dataset.railWant)?.d;
       if (d) { goal('rail_want'); openForm(d, cars.get(d.key) || null); }
     });
+  }
+
+  // Встроенный экспресс-калькулятор на главной (#home-calc)
+  const homeCalc = document.querySelector('[data-home-calc]');
+  if (homeCalc) {
+    const hcRange = homeCalc.querySelector('[data-hc-range]');
+    const hcPriceOut = homeCalc.querySelector('[data-hc-price-out]');
+    const hcTotal = homeCalc.querySelector('[data-hc-total]');
+    const hcStatus = homeCalc.querySelector('[data-hc-status]');
+    const hcCar = homeCalc.querySelector('[data-hc-car]');
+    const hcDuty = homeCalc.querySelector('[data-hc-duty]');
+    const hcLabel = homeCalc.querySelector('[data-hc-label]');
+    const hcCcBtns = homeCalc.querySelectorAll('[data-hc-cc] button');
+    const hcPresetBtns = homeCalc.querySelectorAll('[data-hc-preset]');
+    const hcSubmit = homeCalc.querySelector('[data-hc-submit]');
+    let hcState = {
+      country: 'KR', engine: 'ice', age: 'mid', cc: 1598, hp: 150, price: 1450000,
+      label: 'Кроссовер из Кореи 1,6 л (Seltos / Sportage / Kona)',
+    };
+    let hcSeq = 0;
+
+    async function updateHomeCalc() {
+      const priceVal = +hcRange.value || 1450000;
+      hcState.price = priceVal;
+      if (hcPriceOut) hcPriceOut.textContent = `${rub(priceVal)} ₽`;
+      if (hcCar) hcCar.textContent = `${rub(priceVal)} ₽`;
+      if (hcLabel) hcLabel.textContent = hcState.label;
+      if (hcRange) {
+        const min = +hcRange.min || 700000, max = +hcRange.max || 3500000;
+        hcRange.style.setProperty('--fill', `${((priceVal - min) / (max - min)) * 100}%`);
+      }
+      const my = ++hcSeq;
+      try {
+        const isEv = hcState.cc === 0;
+        const q = new URLSearchParams({
+          country: hcState.country,
+          engine: isEv ? 'ev' : hcState.engine,
+          age: isEv ? 'new' : hcState.age,
+          cc: String(hcState.cc || 1600),
+          hp: String(isEv ? Math.min(hcState.hp || 75, 80) : hcState.hp),
+          price: String(priceVal),
+          currency: 'RUB',
+        });
+        const res = await fetch('/api/calc?' + q);
+        if (!res.ok || my !== hcSeq) return;
+        const data = await res.json();
+        const dutySum = (data.lines || [])
+          .filter(l => l.title.startsWith('Таможенная') || l.title.startsWith('Утильсбор') || l.title.startsWith('Таможенный'))
+          .reduce((a, l) => a + (l.rub || 0), 0);
+        if (hcDuty) hcDuty.textContent = `${rub(Math.round(dutySum / 1000) * 1000)} ₽`;
+        if (hcTotal) hcTotal.textContent = `${data.total_is_from ? 'от ' : '≈ '}${rub(Math.round(data.total_rub / 10000) * 10000)} ₽`;
+        if (hcStatus) {
+          hcStatus.className = 'hcs-status ' + (data.passable ? 'ok' : 'warn');
+          hcStatus.textContent = data.passable ? '✓ Льготный утильсбор' : 'Коммерческий утильсбор';
+        }
+      } catch (_) {}
+    }
+
+    hcPresetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        try {
+          const p = JSON.parse(btn.dataset.hcPreset);
+          hcPresetBtns.forEach(b => b.classList.toggle('on', b === btn));
+          hcState = {...hcState, ...p};
+          if (hcRange) hcRange.value = p.price;
+          const targetCc = p.engine === 'ev' ? '0' : String(Math.round((p.cc || 1600) / 100) * 100);
+          hcCcBtns.forEach(b => b.classList.toggle('on', b.dataset.val === targetCc));
+          updateHomeCalc();
+        } catch (_) {}
+      });
+    });
+
+    hcCcBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        hcCcBtns.forEach(b => b.classList.toggle('on', b === btn));
+        const v = +btn.dataset.val;
+        hcState.cc = v;
+        hcState.engine = v === 0 ? 'ev' : 'ice';
+        hcState.age = v === 0 ? 'new' : 'mid';
+        hcState.hp = v === 0 ? 75 : 150;
+        updateHomeCalc();
+      });
+    });
+
+    hcRange?.addEventListener('input', updateHomeCalc);
+    hcSubmit?.addEventListener('click', () => {
+      const totalTxt = hcTotal?.textContent || '';
+      goal('hc_cta');
+      openLead({
+        title: 'Подбор 3 вариантов под ваш расчёт',
+        note: `${hcState.label} · итоговый бюджет ${totalTxt} во Владивостоке.`,
+        comment: `Экспресс-калькулятор: ${hcState.label}, объём ${hcState.cc ? (hcState.cc / 1000).toFixed(1) + ' л' : 'электро'}, цена авто на площадке ${rub(hcState.price)} ₽, итого с растаможкой ${totalTxt}.`,
+      });
+    });
+    updateHomeCalc();
   }
 
   function chatAdd(d, {at = Date.now(), fresh = false} = {}) {

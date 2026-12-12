@@ -54,15 +54,15 @@
     <div class="cr-ticket">
       <div class="cr-car" data-calc-car hidden><span class="cr-sprite"><img data-calc-sprite alt="" width="48" height="96"></span><span><b data-calc-car-title></b><small data-calc-car-sub></small></span></div>
       <span class="cr-label">Итого, ориентировочно</span>
-      <b class="cr-total" data-calc-total>—</b>
+      <b class="cr-total" data-calc-total>{% if initial_calc %}{{ 'от ' if initial_calc.total_is_from }}{{ fmt(initial_calc.total_rub) }} ₽{% else %}—{% endif %}</b>
       <span class="cr-note">{% if calc_full %}С доставкой до Владивостока и оформлением документов{% else %}Плюс доставка до Владивостока и оформление документов — эти суммы зависят от машины и порта, их назовёт менеджер{% endif %}</span>
     </div>
     <div class="cr-bar" data-calc-bar aria-hidden="true"></div>
     <ul class="cr-legend" data-calc-legend></ul>
-    <div class="calc-verdict" data-calc-verdict>Введите параметры машины</div>
+    <div class="calc-verdict{{ (' ' + ('ok' if initial_calc.passable else 'bad')) if initial_calc else '' }}" data-calc-verdict>{% if initial_calc %}{{ '✓ ' if initial_calc.passable else '✕ ' }}{{ initial_calc.verdict }}{% else %}Введите параметры машины{% endif %}</div>
     <details class="cr-details" open>
       <summary>Расчёт по строкам</summary>
-      <table class="calc-lines"><tbody data-calc-lines></tbody></table>
+      <table class="calc-lines"><tbody data-calc-lines>{% if initial_calc %}{% for l in initial_calc.lines %}<tr><th>{{ l.title }}{% if l.note %}<small>{{ l.note }}</small>{% endif %}</th><td>{% if l.rub is none %}—{% else %}{{ 'от ' if l.note == 'от этой суммы' }}{{ fmt(l.rub) }} ₽{% endif %}</td></tr>{% endfor %}{% endif %}</tbody></table>
     </details>
     <button class="btn block" type="button" data-calc-cta>Проверить расчёт у менеджера</button>
     <a class="btn ghost block calc-show" href="/cars" data-calc-show>Показать машины в этом бюджете</a>
@@ -94,6 +94,12 @@
   <details>
     <summary>Доставка и документы</summary>
     <p>Доставка до Владивостока (морем из Кореи, по суше из Китая), СБКТС, ЭПТС и услуги брокера. {% if calc_full %}В калькуляторе стоят наши обычные суммы; для конкретной машины они могут немного отличаться.{% else %}Эти суммы зависят от машины, порта и сезона, поэтому в итог калькулятора они не входят — менеджер называет их до оплаты.{% endif %} Доставка из Владивостока в ваш город считается отдельно. Все эти расходы вы оплачиваете по факту, с чеками.</p>
+    <table class="specs">
+      <tr><th>Владивосток → Москва / Калуга (автовоз)</th><td>~170–195 тыс. ₽ седан/кроссовер · 200–220 тыс. ₽ крупный внедорожник (3–6 недель)</td></tr>
+      <tr><th>Владивосток → Москва (Ж/Д контейнер)</th><td>~175–255 тыс. ₽ в зависимости от габаритов (20–40 дней)</td></tr>
+      <tr><th>Владивосток → Новосибирск / Екатеринбург</th><td>стоимость ниже за счёт меньшего плеча — точный тариф на день отправки подскажет менеджер</td></tr>
+    </table>
+    <p class="muted small">Ориентиры указаны на конец 2026 года и зависят от кузова, сезона и загруженности перевозчиков.</p>
   </details>
   <details>
     <summary>Наше вознаграждение</summary>

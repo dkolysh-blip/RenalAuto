@@ -16,13 +16,15 @@ def test_util_and_fee():
     assert low_util_applies("ice", 160, 3000) and not low_util_applies("ice", 161, 2000)
     assert not low_util_applies("ice", 150, 3500)
     assert low_util_applies("hybrid", 80, 1600) and not low_util_applies("ev", 150, 0)
-    assert customs_fee_rub(1_500_000) == 11746 and customs_fee_rub(9_000_000) == 30000
+    assert customs_fee_rub(1_500_000) == 13541
+    assert customs_fee_rub(9_000_000) == 49240
+    assert customs_fee_rub(11_000_000) == 73860
 
 
 def test_turnkey_totals():
     r = turnkey(price_rub=1_500_000, cc=1600, hp=150, age="mid", engine="ice", eur_rub=100, fee_rub=50_000)
     assert r.passable and r.total_is_from  # доставку и оформление назовёт менеджер
-    assert r.total_rub == 1_500_000 + 400_000 + 5200 + 11746 + 50_000
+    assert r.total_rub == 1_500_000 + 400_000 + 5200 + 13541 + 50_000
     full = turnkey(price_rub=1_500_000, cc=1600, hp=150, age="mid", engine="ice", eur_rub=100, fee_rub=50_000,
                    logistics_rub=110_000, papers_rub=60_000)
     assert not full.total_is_from and full.total_rub == r.total_rub + 170_000

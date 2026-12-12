@@ -132,7 +132,7 @@ def test_calculator_page_explains_the_same_rates_it_uses(settings):
         assert '<a href="/calc" class="on">Калькулятор</a>' in page.text
         # пояснения берут цифры из тех же таблиц, что и расчёт
         assert f"не больше {customs.LOW_UTIL_MAX_HP} л.с." in page.text
-        assert "5 200" in page.text and "750 000" in page.text and "1 067" in page.text
+        assert "5 200" in page.text and "880 800" in page.text and "1 231" in page.text
         assert "до 1,5 л — 1,7 €" in page.text and "больше 3 л — 5,7 €" in page.text
         assert "их назовёт менеджер" in page.text  # доставка не задана в настройках — в итог не входит
 

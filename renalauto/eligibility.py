@@ -14,7 +14,7 @@ from pydantic import BaseModel
 
 from .models import Listing
 
-RULES_AS_OF = "сентябрь 2026"
+RULES_AS_OF = "декабрь 2026 (с учётом ставок 2027)"
 
 KOREA_MAX_CC = 2000  # экспортный контроль Кореи: > 2,0 л в РФ вывозить нельзя
 KOREA_MAX_USD = 50_000  # и дороже $50 000
@@ -120,7 +120,7 @@ def evaluate(listing: Listing, today: date | None = None) -> Eligibility:
                                 detail="Коммерческий утильсбор (уже учтён в расчёте менеджера)"))
     else:
         badges.append(Badge(code="util", status="warn", title="Мощность ≤ 160 л.с.?",
-                            detail="Льготный утильсбор — только до 160 л.с.; на 161+ л.с. сбор от ~750 тыс. ₽. "
+                            detail="Льготный утильсбор — только до 160 л.с.; на 161+ л.с. сбор от ~880 тыс. ₽. "
                                    "Мощность проверит менеджер"))
 
     group = age_group(listing.year, today)

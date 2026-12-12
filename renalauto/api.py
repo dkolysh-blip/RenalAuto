@@ -751,9 +751,16 @@ def create_app(settings: Settings | None = None, sources: dict[str, Source] | No
         eur = lambda x: f"{x:g}".replace(".", ",")
         band = lambda table: [(f"до {limit / 1000:g} л".replace(".", ",") if limit != float("inf") else "больше 3 л", eur(rate))
                               for limit, rate in table]
+        eur_rate = rates.get("EUR") or settings.rate_eur_rub
+        initial_calc = turnkey(
+            price_rub=1_500_000, cc=1600, hp=150, age="mid", engine="ice",
+            eur_rub=eur_rate, fee_rub=settings.deal_fee_rub,
+            logistics_rub=settings.deal_logistics_kr_rub, papers_rub=settings.deal_papers_rub,
+        )
         return render(
             request, "calc.html",
             calc_full=None not in (settings.deal_logistics_kr_rub, settings.deal_logistics_cn_rub, settings.deal_papers_rub),
+            initial_calc=initial_calc,
             duty=dict(new_pct="48–54 %", new_min=eur(customs.DUTY_NEW[0][2]), new_max=eur(customs.DUTY_NEW[-1][2]),
                       mid=band(customs.DUTY_MID), old=band(customs.DUTY_OLD)),
             util=dict(new=customs.LOW_UTIL_RUB["new"], old=customs.LOW_UTIL_RUB["old"], hp=customs.LOW_UTIL_MAX_HP,

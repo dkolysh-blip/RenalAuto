@@ -6,7 +6,7 @@
 {% macro card(v, fresh=False) -%}
 <a class="card{{ ' fresh' if fresh }}" href="{{ v.path }}" data-key="{{ v.listing.source }}:{{ v.listing.external_id }}">
   <div class="ph">
-    {% if v.photos %}<img loading="lazy" src="{{ v.photos[0] }}" alt="{{ v.title }}">{% endif %}
+    {% if v.photos %}<img loading="lazy" src="{{ v.photos[0] }}" alt="{{ v.title }}" onerror="this.classList.add('img-err')">{% else %}<span class="ph-empty" aria-hidden="true"></span>{% endif %}
     <span class="src">{{ v.flag }} {{ v.source_name }}</span>
   </div>
   <div class="body">

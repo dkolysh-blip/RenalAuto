@@ -20,7 +20,7 @@
       <p class="h2-note">Расчёт бесплатный. Пришлём расклад в Telegram или MAX без лишних звонков.</p>
     </div>
     <ul class="h2-facts" aria-label="Коротко о нас">
-      {% if base_total %}<li><b>{{ fmt(base_total) }}</b><span>машин в базе — все проходят под льготный утильсбор</span></li>
+      {% if base_total %}<li><b>{{ fmt(base_total) }}</b><span>машин в базе — по каждой сразу проверяем ввоз и льготный утиль до 160 л.с.</span></li>
       {% else %}<li><b>100 % проверка</b><span>история ДТП, пробег и кузов до выкупа</span></li>{% endif %}
       <li><b>до {{ fmt(deal.fee) }} ₽</b><span>наша комиссия за машину — не процент от её цены</span></li>
       <li><b>до {{ deal.delivery_weeks }} недель</b><span>от выкупа до Владивостока с таможней и ЭПТС</span></li>
@@ -83,7 +83,7 @@
           <h2 id="stock-title">В наличии и в пути — можно забронировать</h2></div>
         <p>Эти машины мы уже проверили и купили. Не нужно ждать поиска и очереди на погрузку.</p>
       </div>
-      <div class="st-track" data-stock>
+      <div class="st-track{{ ' st-single' if stock|length == 1 else ' st-pair' if stock|length == 2 }}" data-stock>
         {% for c in stock %}
         <article class="st-card" id="stock-{{ c.id }}">
           <div class="st-ph">
@@ -121,7 +121,7 @@
         {% set customs_rub = (by_k.get('duty', 0) + by_k.get('fees', 0)) if by_k else 0 %}
         <article class="lr-card" data-key="{{ c.key }}">
           <a class="lr-ph" href="{{ c.path }}" data-goal="rail_click">
-            <img src="{{ c.photo }}" alt="{{ c.title }}{% if c.year %} {{ c.year }}{% endif %}" loading="lazy" decoding="async">
+            <img src="{{ c.photo }}" alt="{{ c.title }}{% if c.year %} {{ c.year }}{% endif %}" loading="lazy" decoding="async" onerror="this.classList.add('img-err')">
             <i class="{{ 'verified' if c.verified_calc else '' }}">{{ 'Корея' if c.country == 'KR' else 'Китай' }}{% if c.verified_calc %} · точный расчёт{% endif %}</i>
           </a>
           <div class="lr-body">
@@ -163,6 +163,54 @@
         <button type="button" class="qp-cta" data-lead-open data-goal="qp_cta">Свой запрос →</button>
       </div>
     </div>
+
+    {# Встроенный экспресс-калькулятор и подбор под бюджет в 2 колонки #}
+    <section class="home-calc-studio" id="home-calc" data-home-calc aria-labelledby="hc-title">
+      <div class="hcs-left">
+        <span class="lr-eb">Экспресс-калькулятор · ставки 2026–2027</span>
+        <h2 id="hc-title">Посчитайте стоимость привоза под ваш бюджет</h2>
+        <p class="hcs-sub">Выберите популярный класс автомобиля или укажите параметры — сразу покажем таможенную пошлину, утильсбор и итоговую сумму во Владивостоке.</p>
+        <div class="hcs-presets" role="group" aria-label="Популярные классы авто">
+          <button type="button" class="on" data-hc-preset='{"country":"KR","engine":"ice","age":"mid","cc":1598,"hp":150,"price":1450000,"label":"Кроссовер из Кореи 1,6 л (Seltos / Sportage / Kona)"}'>Корея · кроссовер 1,6 л</button>
+          <button type="button" data-hc-preset='{"country":"KR","engine":"ice","age":"mid","cc":1998,"hp":150,"price":1700000,"label":"Седан / кроссовер из Кореи 2,0 л (Tucson / K5 / Sonata)"}'>Корея · 2,0 л (до 160 л.с.)</button>
+          <button type="button" data-hc-preset='{"country":"CN","engine":"ice","age":"mid","cc":1498,"hp":150,"price":1100000,"label":"Кроссовер из Китая 1,4–1,5 л (Jetta VS5 / Coolray / Changan)"}'>Китай · кроссовер 1,5 л</button>
+          <button type="button" data-hc-preset='{"country":"CN","engine":"ev","age":"new","cc":0,"hp":75,"price":1080000,"label":"Электромобиль из Китая (BYD Dolphin / ORA Good Cat, до 80 л.с.)"}'>Китай · электромобиль</button>
+        </div>
+        <div class="hcs-controls">
+          <div class="hcs-field">
+            <label>Объём двигателя (3–5 лет, льготный утиль до 160 л.с.)</label>
+            <div class="hcs-chips" data-hc-cc>
+              <button type="button" data-val="1300">1,3 л</button>
+              <button type="button" data-val="1500">1,5 л</button>
+              <button type="button" data-val="1600" class="on">1,6 л</button>
+              <button type="button" data-val="2000">2,0 л</button>
+              <button type="button" data-val="0">Электро</button>
+            </div>
+          </div>
+          <div class="hcs-field">
+            <label for="hc-price-range">Цена автомобиля на площадке в Корее / Китае: <b data-hc-price-out>1 450 000 ₽</b></label>
+            <input id="hc-price-range" type="range" class="calc-price-range" data-hc-range min="700000" max="3500000" step="50000" value="1450000">
+          </div>
+        </div>
+      </div>
+      <div class="hcs-right">
+        <div class="hcs-card">
+          <span class="hcs-kicker" data-hc-label>Кроссовер из Кореи 1,6 л (Seltos / Sportage / Kona)</span>
+          <div class="hcs-total-row">
+            <small>Итого во Владивостоке с растаможкой</small>
+            <b class="hcs-total" data-hc-total>≈ 1 930 000 ₽</b>
+            <span class="hcs-status ok" data-hc-status>✓ Льготный утильсбор</span>
+          </div>
+          <ul class="hcs-lines" data-hc-lines>
+            <li><span>Автомобиль на площадке</span><b data-hc-car>1 450 000 ₽</b></li>
+            <li><span>Таможня, утильсбор и сбор РФ</span><b data-hc-duty>430 000 ₽</b></li>
+            <li><span>Комиссия агентства по договору</span><b>до {{ fmt(deal.fee) }} ₽</b></li>
+          </ul>
+          <button type="button" class="btn hcs-cta" data-hc-submit data-goal="hc_cta">Получить 3 живых варианта в этот бюджет →</button>
+          <a class="hcs-full-link" href="/calc">Открыть подробный калькулятор по году и мощности →</a>
+        </div>
+      </div>
+    </section>
 
     {# Единый тёмный блок: «Как везём» + живая интерактивная схема стоянки + 5 этапов маршрута #}
     <section class="track route2 route-hub" id="route" data-route data-mode="kr" aria-labelledby="track-title">
@@ -363,7 +411,7 @@
       <input type="hidden" name="comment">
       <div class="cd-row2">
         <div class="field"><label for="cd-name">Ваше имя</label><input id="cd-name" name="name" required maxlength="100" autocomplete="name" placeholder="Как к вам обращаться"></div>
-        <div class="field"><label for="cd-phone">Телефон для связи</label><input id="cd-phone" name="phone" type="tel" required maxlength="40" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__"></div>
+        <div class="field"><label for="cd-phone">Телефон или ник в Telegram / MAX</label><input id="cd-phone" name="phone" type="text" required maxlength="64" autocomplete="tel" placeholder="+7 (___) ___-__-__ или @username"></div>
       </div>
       {{ via('Куда удобнее получить расчёт (без навязчивых звонков)', ['Telegram', 'MAX', 'звонок']) }}
       <div class="field"><label for="cd-city">Город доставки <span class="muted">— если нужна отправка из Владивостока</span></label><input id="cd-city" name="city" maxlength="100" placeholder="Например: Москва, Новосибирск, Калуга…"></div>

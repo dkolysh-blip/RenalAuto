@@ -196,5 +196,4 @@ const comment = `Расчёт из калькулятора: ${what}${label('cou
       document.getElementById('calc').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
     },
   };
-  run();
 })();

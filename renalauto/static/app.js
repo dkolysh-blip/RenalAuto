@@ -31,6 +31,7 @@
 
   // --- заявки --------------------------------------------------------------
   document.querySelectorAll('form[data-lead]').forEach(form => {
+    form.noValidate = true;  // показываем понятные встроенные сообщения в .form-msg вместо браузерных тултипов
     // «Куда прислать расчёт: Почта» — показать поле для адреса
     form.addEventListener('change', e => {
       if (e.target.name !== 'contact_via') return;
@@ -44,9 +45,39 @@
     form.addEventListener('submit', async e => {
       e.preventDefault();
       const msg = form.querySelector('.form-msg');
+      msg.innerHTML = '';
+      form.querySelectorAll('.field-invalid').forEach(el => el.classList.remove('field-invalid'));
+      const nameEl = form.elements.name;
+      const phoneEl = form.elements.phone;
+      const tgEl = form.elements.telegram;
+      const consentEl = form.elements.consent;
+      if (nameEl && !nameEl.value.trim()) {
+        nameEl.classList.add('field-invalid');
+        msg.innerHTML = '<p class="error">Укажите, как к вам обращаться.</p>';
+        nameEl.focus();
+        return;
+      }
+      const rawPhone = (phoneEl?.value || '').trim();
+      const rawTg = (tgEl?.value || '').trim();
+      if (!rawPhone && !rawTg) {
+        (phoneEl || tgEl)?.classList.add('field-invalid');
+        msg.innerHTML = '<p class="error">Укажите телефон или ник в Telegram / MAX, чтобы менеджер мог ответить.</p>';
+        (phoneEl || tgEl)?.focus();
+        return;
+      }
+      if (consentEl && !consentEl.checked) {
+        consentEl.classList.add('field-invalid');
+        msg.innerHTML = '<p class="error">Отметьте согласие на обработку персональных данных.</p>';
+        consentEl.focus();
+        return;
+      }
       const data = Object.fromEntries(new FormData(form).entries());
       for (const k of Object.keys(data)) if (data[k] === '') delete data[k];
       delete data.consent;  // галочка обязательна в форме, на сервер не уходит
+      if (data.phone && (data.phone.startsWith('@') || /[a-zA-Zа-яА-ЯёЁ]/.test(data.phone))) {
+        if (!data.telegram) data.telegram = data.phone;
+        delete data.phone;
+      }
       if (data.contact_via) {  // как удобнее ответить — менеджер видит в комментарии
         const via = data.contact_via === 'почта' && data.email ? `почта ${data.email}` : data.contact_via;
         data.comment = `Ответить: ${via}` + (data.comment ? `. ${data.comment}` : '');
@@ -54,7 +85,7 @@
       }
       delete data.email;
       if (!data.phone && !data.telegram) {
-        msg.innerHTML = '<p class="error">Укажите телефон или MAX, чтобы менеджер мог ответить.</p>';
+        msg.innerHTML = '<p class="error">Укажите телефон или ник в Telegram / MAX, чтобы менеджер мог ответить.</p>';
         return;
       }
       if (data.budget_rub) data.budget_rub = parseInt(data.budget_rub, 10);

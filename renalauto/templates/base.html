@@ -50,10 +50,6 @@ ym({{ ym_id }},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,we
     </nav>
     <div class="contacts">
       {% if company_hotline %}<a class="top-phone" href="tel:{{ company_hotline|replace(' ', '')|replace('-', '') }}" data-goal="call"><b>{{ company_hotline }}</b><small>бесплатно по РФ</small></a>{% endif %}
-      <span class="top-write">
-        {% if company_telegram %}<a class="tw" href="{{ company_telegram }}" target="_blank" rel="noopener" data-goal="telegram" title="Написать в Telegram"><b>Telegram</b><span aria-hidden="true">↗</span></a>{% endif %}
-        {% if company_max %}<a class="tw" href="{{ company_max }}" target="_blank" rel="noopener" data-goal="max" title="Канал в MAX"><b>MAX</b><span aria-hidden="true">↗</span></a>{% endif %}
-      </span>
       <button type="button" class="btn top-cta" data-contact-open data-goal="contact_open">Заказать расчёт</button>
       <button type="button" class="top-menu" data-contact-open aria-label="Меню и контакты"><i></i><i></i><i></i></button>
     </div>
@@ -137,8 +133,8 @@ ym({{ ym_id }},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,we
         <h2>Или оставьте контакты — свяжемся сами</h2>
         <input type="hidden" name="kind" value="callback">
         <div class="field"><label for="cb-name">Как к вам обращаться</label><input id="cb-name" name="name" required maxlength="100" autocomplete="name" placeholder="Имя"></div>
-        <div class="field"><label for="cb-phone">Телефон</label><input id="cb-phone" name="phone" type="tel" required maxlength="40" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__"></div>
-        {{ via('Как с вами связаться', ['звонок', 'Telegram', 'MAX']) }}
+        <div class="field"><label for="cb-phone">Телефон или ник в Telegram / MAX</label><input id="cb-phone" name="phone" type="text" required maxlength="64" autocomplete="tel" placeholder="+7 (___) ___-__-__ или @username"></div>
+        {{ via('Как с вами связаться', ['Telegram', 'MAX', 'звонок']) }}
         <div class="field"><label for="cb-comment">Вопрос или машина, которая интересует <span class="muted">— необязательно</span></label><textarea id="cb-comment" name="comment" maxlength="2000" rows="3" placeholder="Например: кроссовер до 2,5 млн ₽"></textarea></div>
         <div class="hp"><label>Website</label><input name="website" tabindex="-1" autocomplete="off"></div>
         <label class="consent"><input type="checkbox" name="consent" required> <span>Согласен на обработку персональных данных по <a href="/privacy" target="_blank">политике конфиденциальности</a></span></label>
