@@ -73,6 +73,8 @@
 } %}
 <fieldset class="via seg-via" style="--n: {{ options|length }}">
   <legend>{{ legend }}</legend>
-  {% for v in options %}<label class="{{ ico[v][0] }}"><input type="radio" name="contact_via" value="{{ v }}"{{ ' checked' if loop.first }}><span><i>{{ ico[v][2]|safe }}</i>{{ ico[v][1] }}</span></label>{% endfor %}
+  <div class="seg-via-track">
+    {% for v in options %}<label class="{{ ico[v][0] }}"><input type="radio" name="contact_via" value="{{ v }}"{{ ' checked' if loop.first }}><span><i>{{ ico[v][2]|safe }}</i>{{ ico[v][1] }}</span></label>{% endfor %}
+  </div>
 </fieldset>
 {%- endmacro %}

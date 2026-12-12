@@ -8,10 +8,11 @@
 {% block body_class %}has-cta port-page{% endblock %}
 
 {% block content %}
+{% macro short_rub(v) -%}{% if v >= 1000000 %}{{ ('%.2f'|format(v / 1000000))|replace('.', ',') }} млн{% else %}{{ fmt((v / 1000)|round|int) }} тыс.{% endif %}{%- endmacro %}
 <section class="port-hero band band-dark">
   <div class="port-offer hero2">
     <div class="offer-main">
-      <h1>{% if matched %}Привезём <em>{{ matched }}</em> из Кореи и Китая{% else %}Машины из <em>Кореи</em> и <em>Китая</em> с ценой во Владивостоке{% endif %}</h1>
+      <h1>{% if matched %}Привезём <em>{{ matched }}</em> из Кореи и Китая{% else %}Авто из <em>Кореи</em> и <em>Китая</em><br>с ценой во Владивостоке{% endif %}</h1>
       <p class="hero-sub">Живые объявления с корейских и китайских площадок. Сразу показываем цену с таможней и утильсбором, а до оплаты проверяем страховую историю и кузов.</p>
       <div class="h2-cta">
         <button type="button" class="btn" data-lead-open data-goal="hero_cta">Рассчитать машину <span aria-hidden="true">→</span></button>
@@ -19,14 +20,24 @@
       </div>
       <p class="h2-note">Расчёт бесплатный. Пришлём расклад в Telegram или MAX без лишних звонков.</p>
     </div>
-    <ul class="h2-facts" aria-label="Коротко о нас">
-      {% if base_total %}<li><b>{{ fmt(base_total) }}</b><span>машин в базе — по каждой сразу проверяем ввоз и льготный утиль до 160 л.с.</span></li>
-      {% else %}<li><b>100 % проверка</b><span>история ДТП, пробег и кузов до выкупа</span></li>{% endif %}
-      <li><b>до {{ fmt(deal.fee) }} ₽</b><span>наша комиссия за машину — не процент от её цены</span></li>
-      <li><b>до {{ deal.delivery_weeks }} недель</b><span>от выкупа до Владивостока с таможней и ЭПТС</span></li>
-      {% if offices|length > 1 %}<li><b>{{ offices|length }} офиса</b><span>{{ offices|map(attribute='city')|join(' и ') }} — можно прийти лично</span></li>
-      {% else %}<li><b>Договор</b><span>с юрлицом, отчёт и чеки по каждой трате</span></li>{% endif %}
-    </ul>
+    <div class="h2-right">
+      {% if header_rates %}
+      <div class="h2-rates" aria-label="Курсы валют для расчёта">
+        <span class="h2-rates-lbl">{{ 'Курс ЦБ РФ' if rates_source == 'ЦБ РФ' else 'Курсы валют' }}{% if rates_date %} · {{ rates_date }}{% endif %}</span>
+        <div class="h2-rates-list">
+          {% for r in header_rates %}{% if r.code in ('USD', 'EUR', 'CNY', 'KRW') %}<span><b>{{ '1000' if r.per == 1000 }}{{ r.sym }}</b> {{ r.value }} ₽</span>{% endif %}{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      <ul class="h2-facts" aria-label="Коротко о нас">
+        {% if base_total %}<li><b>{{ fmt(base_total) }}</b><span>машин в базе — по каждой сразу проверяем ввоз и льготный утиль до 160 л.с.</span></li>
+        {% else %}<li><b>100 % проверка</b><span>история ДТП, пробег и кузов до выкупа</span></li>{% endif %}
+        <li><b>до {{ fmt(deal.fee) }} ₽</b><span>наша комиссия за машину — не процент от её цены</span></li>
+        <li><b>до {{ deal.delivery_weeks }} недель</b><span>от выкупа до Владивостока с таможней и ЭПТС</span></li>
+        {% if offices|length > 1 %}<li><b>{{ offices|length }} офиса</b><span>{{ offices|map(attribute='city')|join(' и ') }} — можно прийти лично</span></li>
+        {% else %}<li><b>Договор</b><span>с юрлицом, отчёт и чеки по каждой трате</span></li>{% endif %}
+      </ul>
+    </div>
   </div>
 
   <div class="port-stage">
@@ -34,7 +45,7 @@
       <div class="pf-field pf-budget"><label for="pf-budget">Бюджет с растаможкой <b data-pf-budget-out>любой</b></label>
         <input id="pf-budget" type="range" min="1000000" max="6000000" step="250000" value="6000000" data-pf-budget aria-valuetext="любой">
         <input type="hidden" name="budget" value="">
-        <div class="pf-quick" role="group" aria-label="Быстрый выбор бюджета">{% for v, t in [(1500000, '1,5'), (2000000, '2'), (3000000, '3'), (6000000, 'любой')] %}<button type="button" data-pf-quick="{{ v }}">{{ t }}{% if v < 6000000 %}<span class="u"> млн</span>{% endif %}</button>{% endfor %}</div></div>
+      </div>
       <button type="button" class="pf-toggle" data-pf-toggle aria-expanded="false">
         <span class="pft-l"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Марка, модель, страна и год</span>
         <span class="pft-pill"><b class="pft-closed">Выбрать</b><b class="pft-open">Свернуть</b><i aria-hidden="true">▾</i></span>
@@ -47,6 +58,15 @@
         <select id="pf-make" name="make"><option value="">Все марки</option></select></div>
       <div class="pf-field"><label for="pf-model">Модель</label>
         <select id="pf-model" name="model" disabled><option value="">Все модели</option></select></div>
+      <div class="pf-bottom">
+        <div class="pf-quick" role="group" aria-label="Быстрый выбор бюджета">{% for v, t in [(1500000, 'до 1,5'), (2000000, 'до 2'), (3000000, 'до 3'), (6000000, 'любой')] %}<button type="button" data-pf-quick="{{ v }}">{{ t }}{% if v < 6000000 %}<span class="u"> млн</span>{% endif %}</button>{% endfor %}</div>
+        <div class="pf-pop" role="group" aria-label="Популярные модели">
+          <span>Популярные:</span>
+          {% for pm in ['Kia K5', 'Hyundai Sonata', 'Kia Sportage', 'Audi Q3', 'VW Tayron'] %}
+          <button type="button" data-pf-pop="{{ pm }}">{{ pm }}</button>
+          {% endfor %}
+        </div>
+      </div>
       <input type="hidden" name="q" value="{{ matched or '' }}">
       <p class="pf-result" data-pf-result aria-live="polite"></p>
     </form>
@@ -110,7 +130,13 @@
       <div class="lr-head">
         <div><span class="lr-eb">Свежие объявления с Encar и Dongchedi</span>
           <h2 id="rail-title">Машины в продаже сейчас</h2></div>
-        <div class="lr-head-links">
+        <div class="lr-head-controls">
+          <div class="lr-tabs" role="tablist" aria-label="Фильтр витрины">
+            <button type="button" class="on" role="tab" aria-selected="true" data-rail-tab="all">Все</button>
+            <button type="button" role="tab" aria-selected="false" data-rail-tab="KR">Корея</button>
+            <button type="button" role="tab" aria-selected="false" data-rail-tab="CN">Китай</button>
+            <button type="button" role="tab" aria-selected="false" data-rail-tab="verified">Точный расчёт</button>
+          </div>
           <a class="lr-all" href="/cars" data-view-link="/cars" data-goal="rail_all">Весь каталог ({{ fmt(base_total) if base_total else 'все' }}) →</a>
         </div>
       </div>
@@ -119,10 +145,11 @@
         {% set by_k = {} %}
         {% if c.lines %}{% for ln in c.lines %}{% if ln.rub %}{% set _ = by_k.update({ln.k: ln.rub}) %}{% endif %}{% endfor %}{% endif %}
         {% set customs_rub = (by_k.get('duty', 0) + by_k.get('fees', 0)) if by_k else 0 %}
-        <article class="lr-card" data-key="{{ c.key }}">
+        <article class="lr-card{{ ' lr-hidden' if loop.index > 8 }}" data-key="{{ c.key }}" data-country="{{ c.country }}" data-verified="{{ '1' if c.verified_calc else '0' }}">
           <a class="lr-ph" href="{{ c.path }}" data-goal="rail_click">
             <img src="{{ c.photo }}" alt="{{ c.title }}{% if c.year %} {{ c.year }}{% endif %}" loading="lazy" decoding="async" onerror="this.classList.add('img-err')">
             <i class="{{ 'verified' if c.verified_calc else '' }}">{{ 'Корея' if c.country == 'KR' else 'Китай' }}{% if c.verified_calc %} · точный расчёт{% endif %}</i>
+            {% if c.hp and c.hp <= 160 %}<span class="lr-util-ok">≤ 160 л.с. · льготный утиль</span>{% endif %}
           </a>
           <div class="lr-body">
             <a class="lr-title" href="{{ c.path }}" data-goal="rail_click"><b>{{ c.title }}{% if c.year %}, {{ c.year }}{% endif %}</b></a>
@@ -134,7 +161,7 @@
               {% else %}
               <span class="lr-price">{% if c.turnkey %}≈ {{ fmt(c.turnkey|round(-4)) }} ₽ <em>с растаможкой во Владивостоке</em>{% elif c.price %}≈ {{ c.price }} ₽ <em>на площадке</em>{% else %}<em>цену посчитает менеджер</em>{% endif %}</span>
               {% if c.turnkey and by_k.get('car') %}
-              <span class="lr-breakdown">Машина {{ fmt((by_k['car'] / 1000)|round|int * 1000) }} ₽{% if customs_rub %} · таможня и утиль {{ fmt((customs_rub / 1000)|round|int * 1000) }} ₽{% endif %} · комиссия до {{ fmt(deal.fee) }} ₽</span>
+              <span class="lr-breakdown">Авто {{ short_rub(by_k['car']) }}{% if customs_rub %} · таможня {{ short_rub(customs_rub) }}{% endif %} · комиссия {{ short_rub(deal.fee) }}</span>
               {% endif %}
               {% endif %}
             </div>
@@ -149,19 +176,16 @@
     </section>
     {% endif %}
 
-    {# Встроенный быстрый подбор под бюджет в 1 клик #}
+    {# Встроенный расчёт по ссылке с Encar / Dongchedi или модели #}
     <div class="quick-pick">
       <div class="qp-text">
-        <b>Не хочется листать тысячи объявлений?</b>
-        <span>Выберите бюджет — найдём 3 живые машины с целым кузовом и пришлём полный расклад цены в Telegram или MAX.</span>
+        <b>Нашли авто на Encar или Dongchedi?</b>
+        <span>Вставьте ссылку на объявление или напишите модель — посчитаем точную цену под ключ за 15 минут.</span>
       </div>
-      <div class="qp-btns" role="group" aria-label="Подбор по бюджету">
-        <button type="button" data-hq="1500000">до 1,5 млн ₽</button>
-        <button type="button" data-hq="2000000">до 2 млн ₽</button>
-        <button type="button" data-hq="2500000">до 2,5 млн ₽</button>
-        <button type="button" data-hq="3500000">до 3,5 млн ₽</button>
-        <button type="button" class="qp-cta" data-lead-open data-goal="qp_cta">Свой запрос →</button>
-      </div>
+      <form class="qp-form" data-qp-url>
+        <input type="text" name="url_or_model" maxlength="300" placeholder="Ссылка с Encar / Dongchedi или модель (например, Kia K5 2022)" aria-label="Ссылка на объявление или модель">
+        <button type="submit" class="btn qp-cta" data-goal="qp_url">Посчитать →</button>
+      </form>
     </div>
 
     {# Встроенный экспресс-калькулятор и подбор под бюджет в 2 колонки #}
@@ -190,6 +214,7 @@
           <div class="hcs-field">
             <label for="hc-price-range">Цена автомобиля на площадке в Корее / Китае: <b data-hc-price-out>1 450 000 ₽</b></label>
             <input id="hc-price-range" type="range" class="calc-price-range" data-hc-range min="700000" max="3500000" step="50000" value="1450000">
+            <div class="hcs-scale" aria-hidden="true"><span>700 тыс. ₽</span><span>2 млн ₽</span><span>3,5 млн ₽</span></div>
           </div>
         </div>
       </div>
@@ -206,6 +231,7 @@
             <li><span>Таможня, утильсбор и сбор РФ</span><b data-hc-duty>430 000 ₽</b></li>
             <li><span>Комиссия агентства по договору</span><b>до {{ fmt(deal.fee) }} ₽</b></li>
           </ul>
+          <p class="hcs-ship-note">Отправка автовозом до Москвы — ориентировочно от 170 000 ₽.</p>
           <button type="button" class="btn hcs-cta" data-hc-submit data-goal="hc_cta">Получить 3 живых варианта в этот бюджет →</button>
           <a class="hcs-full-link" href="/calc">Открыть подробный калькулятор по году и мощности →</a>
         </div>
@@ -236,7 +262,13 @@
       <div class="r2-head">
         <div><span class="tk-eb">Как везём · маршрут и этапы</span>
           <h2 id="track-title"><span data-mode-text="kr">{{ route.kr.title }}</span><span data-mode-text="cn">{{ route.cn.title }}</span></h2>
-          <p class="tk-car" data-route-car aria-live="polite"></p></div>
+          <p class="tk-car" data-route-car hidden aria-live="polite"></p>
+          <div class="r2-pills" aria-label="Сроки и условия">
+            <span>Подбор: до {{ deal.pick_days }} дней</span>
+            <span>Доставка до Владивостока: до {{ deal.delivery_weeks }} недель</span>
+            <span>Комиссия по договору: до {{ fmt(deal.fee) }} ₽</span>
+          </div>
+        </div>
         <div class="r2-head-controls">
           <div class="tk-tabs" role="group" aria-label="Откуда везём">
             <button type="button" data-vy-mode="kr" aria-pressed="true">Корея — морем</button>
@@ -331,6 +363,15 @@
         </div>
       </div>
       {% endif %}
+      {% if company_2gis_rating or company_telegram_channel %}
+      <div class="rv-summary-bar">
+        {% if company_2gis_rating %}<span class="rv-sum-score"><b>★ {{ company_2gis_rating }}</b>{% if company_2gis_reviews %} · {{ company_2gis_reviews }} отзывов в 2ГИС{% endif %}</span>{% endif %}
+        <div class="rv-sum-links">
+          {% if reviews_url or company_2gis %}<a href="{{ reviews_url or company_2gis }}" target="_blank" rel="noopener" data-goal="reviews_2gis">Все отзывы в 2ГИС ↗</a>{% endif %}
+          {% if company_telegram_channel %}<a href="{{ company_telegram_channel }}" target="_blank" rel="noopener" data-goal="telegram_channel">Выдачи в Telegram ↗</a>{% endif %}
+        </div>
+      </div>
+      {% endif %}
     </div>
   </div>
     {# как нас проверить: офис, юрлицо, договор и канал с выдачами — спокойные монохромные иконки #}
@@ -356,12 +397,20 @@
   <div class="wrap fc">
     <div class="fc-text">
       <h2 id="final-title">Посчитаем точную цену любой машины до вашего города</h2>
-      <p>Пришлите ссылку с Encar / Dongchedi или просто назовите модель и бюджет — менеджер проверит проходной статус, посчитает пошлину и пришлёт полный расклад. Бесплатно и без обязательств.</p>
-    </div>
-    <div class="fc-acts">
-      <button class="btn fc-main" type="button" data-lead-open data-goal="final_cta">Получить полный расчёт <span aria-hidden="true">→</span></button>
+      <p>Пришлите ссылку с Encar / Dongchedi или назовите модель и бюджет — менеджер проверит проходной статус, посчитает пошлину и пришлёт расклад в Telegram или MAX. Бесплатно и без обязательств.</p>
       {% if company_hotline %}<a class="fc-call" href="tel:{{ company_hotline|replace(' ', '')|replace('-', '') }}" data-goal="call"><b>{{ company_hotline }}</b><small>бесплатно по России</small></a>{% endif %}
     </div>
+    <form class="lead-form fc-form" data-lead>
+      <input type="hidden" name="name" value="Заявка на расчёт">
+      <div class="fc-fields">
+        <input name="comment" maxlength="500" placeholder="Ссылка с Encar / Dongchedi, модель или бюджет" aria-label="Ссылка на авто, модель или бюджет">
+        <input name="phone" type="text" required maxlength="64" autocomplete="tel" placeholder="Телефон или @telegram" aria-label="Телефон или ник в Telegram">
+        <button class="btn fc-main" type="submit" data-goal="final_cta">Получить расчёт <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="hp"><label>Website</label><input name="website" tabindex="-1" autocomplete="off"></div>
+      {{ consent() }}
+      <div class="form-msg"></div>
+    </form>
   </div>
 </section>
 

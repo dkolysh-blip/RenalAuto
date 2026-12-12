@@ -1565,9 +1565,12 @@
   }
   // --- витрина с фото: наведение на карточку подсвечивает машину на схеме и наоборот; синхронизируется с фильтром
   const rail = document.querySelector('[data-rail]');
-  const RAIL_MAX = 12;
+  const RAIL_MAX = 8;
+  const shortRub = v => v >= 1e6 ? `${(v / 1e6).toFixed(2).replace('.', ',')} млн` : `${rub(Math.round(v / 1000))} тыс.`;
   const railData = new Map((DATA.cars || []).map(d => [d.key, d]));
   const railCard = key => rail && [...rail.children].find(a => a.dataset.key === key);
+  const railTabs = document.querySelectorAll('[data-rail-tab]');
+  let activeRailTab = 'all';
   function railMark(key) {
     if (!rail) return;
     rail.querySelector('.on')?.classList.remove('on');
@@ -1580,15 +1583,15 @@
     const el = document.createElement('article');
     el.className = 'lr-card' + (fresh ? ' new' : '');
     el.dataset.key = d.key;
+    el.dataset.country = d.country || 'KR';
+    el.dataset.verified = d.verified_calc ? '1' : '0';
     const byK = Object.fromEntries((d.lines || []).filter(l => l.rub).map(l => [l.k, l.rub]));
-    const carRub = byK.car ? rub(Math.round(byK.car / 1000) * 1000) : null;
     const custSum = (byK.duty || 0) + (byK.fees || 0);
-    const custRub = custSum ? rub(Math.round(custSum / 1000) * 1000) : null;
-    const feeRub = byK.fee ? rub(byK.fee) : '50 000';
+    const feeRub = byK.fee || 50000;
     const breakdown = d.verified_calc && d.turnkey
       ? '<span class="lr-breakdown">С таможней, утильсбором, СБКТС и ЭПТС</span>'
-      : d.turnkey && carRub
-        ? `<span class="lr-breakdown">Машина ${carRub} ₽${custRub ? ` · таможня и утиль ${custRub} ₽` : ''} · комиссия до ${feeRub} ₽</span>`
+      : d.turnkey && byK.car
+        ? `<span class="lr-breakdown">Авто ${shortRub(byK.car)}${custSum ? ` · таможня ${shortRub(custSum)}` : ''} · комиссия ${shortRub(feeRub)}</span>`
         : '';
     const sub = [
       d.mileage && `${esc(d.mileage)} км`,
@@ -1606,9 +1609,10 @@
     const badgeText = d.verified_calc
       ? `${d.country === 'KR' ? 'Корея' : 'Китай'} · точный расчёт`
       : fresh ? 'Только что' : (d.country === 'KR' ? 'Корея' : 'Китай');
+    const utilBadge = d.hp && d.hp <= 160 ? '<span class="lr-util-ok">≤ 160 л.с. · льготный утиль</span>' : '';
     el.innerHTML = `<a class="lr-ph" href="${esc(d.path || '#')}" data-goal="rail_click">
         <img src="${esc(d.photo)}" alt="${esc(label(d))}" loading="lazy" decoding="async" onerror="this.classList.add('img-err')">
-        <i class="${badgeCls}">${badgeText}</i>
+        <i class="${badgeCls}">${badgeText}</i>${utilBadge}
       </a>
       <div class="lr-body">
         <a class="lr-title" href="${esc(d.path || '#')}" data-goal="rail_click"><b>${esc(d.title)}${d.year ? ', ' + d.year : ''}</b></a>
@@ -1626,15 +1630,52 @@
   }
   function railAdd(d) {
     if (!rail || !d.photo || !d.path || railCard(d.key)) return;
+    if (activeRailTab === 'KR' && d.country !== 'KR') return;
+    if (activeRailTab === 'CN' && d.country !== 'CN') return;
+    if (activeRailTab === 'verified' && !d.verified_calc) return;
     rail.prepend(renderRailCard(d, true));
     while (rail.children.length > RAIL_MAX) rail.lastElementChild.remove();
   }
   function railSync(found) {
     if (!rail) return;
+    activeRailTab = 'all';
+    railTabs.forEach(b => {
+      const on = b.dataset.railTab === 'all';
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
     const withPhoto = found.filter(d => d.photo && d.path);
     if (!withPhoto.length) return;
     rail.replaceChildren(...withPhoto.slice(0, RAIL_MAX).map(d => renderRailCard(d, false)));
   }
+  const initialRailNodes = rail ? [...rail.children] : [];
+  async function applyRailTab(tab) {
+    activeRailTab = tab;
+    railTabs.forEach(b => {
+      const on = b.dataset.railTab === tab;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    if (!rail) return;
+    if (tab === 'all' && !filterActive()) {
+      initialRailNodes.forEach((n, idx) => n.classList.toggle('lr-hidden', idx >= RAIL_MAX));
+      rail.replaceChildren(...initialRailNodes);
+      return;
+    }
+    const pool = [...railData.values()].filter(d => d.photo && d.path);
+    const matchesTab = d => tab === 'all' || (tab === 'verified' ? d.verified_calc : d.country === tab);
+    let picked = pool.filter(matchesTab);
+    if ((tab === 'KR' || tab === 'CN') && picked.length < 4 && !filterActive()) {
+      try {
+        const res = await search({country: tab});
+        const extra = (res.found || []).filter(d => d.photo && d.path && d.country === tab);
+        for (const d of extra) if (!railData.has(d.key)) railData.set(d.key, d);
+        picked = [...railData.values()].filter(d => d.photo && d.path && matchesTab(d));
+      } catch (_) {}
+    }
+    if (picked.length) rail.replaceChildren(...picked.slice(0, RAIL_MAX).map(d => renderRailCard(d, false)));
+  }
+  railTabs.forEach(b => b.addEventListener('click', () => { goal(`rail_tab_${b.dataset.railTab}`); applyRailTab(b.dataset.railTab); }));
   if (rail) {
     const over = e => { const a = e.target.closest('.lr-card'); return a && cars.get(a.dataset.key); };
     rail.addEventListener('pointerover', e => { const c = over(e); if (c && c.state === 'parked' && e.pointerType === 'mouse') c.g.classList.add('hover'); });
@@ -1645,6 +1686,23 @@
       e.preventDefault();
       const d = railData.get(btn.dataset.railWant) || cars.get(btn.dataset.railWant)?.d;
       if (d) { goal('rail_want'); openForm(d, cars.get(d.key) || null); }
+    });
+  }
+
+  // Быстрый расчёт по ссылке с Encar / Dongchedi или модели (.quick-pick)
+  const qpUrlForm = document.querySelector('[data-qp-url]');
+  if (qpUrlForm) {
+    qpUrlForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const val = (qpUrlForm.elements.url_or_model?.value || '').trim();
+      goal('qp_url');
+      openLead({
+        title: val ? 'Рассчитать ваш вариант' : 'Подобрать и рассчитать авто',
+        note: val
+          ? `Запрос: ${val}. Проверим проходной статус, пошлину и пришлём расклад в Telegram или MAX.`
+          : 'Укажите контакты — подберём варианты и посчитаем цену под ключ.',
+        comment: val ? `Запрос по ссылке/модели: ${val}` : 'Быстрый расчёт с главной',
+      });
     });
   }
 
@@ -1903,6 +1961,18 @@
     modelSel.replaceChildren(opt('', 'Все модели'), ...(m ? m.models.map(x => opt(x.model, `${x.model} · ${x.count}`)) : []));
     modelSel.disabled = !m;
   }
+  const popBtns = filterForm?.querySelectorAll('[data-pf-pop]') || [];
+  function syncPop(val = filterForm?.elements.q?.value || '') {
+    popBtns.forEach(b => b.classList.toggle('on', val && b.dataset.pfPop.toLowerCase() === val.toLowerCase()));
+  }
+  popBtns.forEach(b => b.addEventListener('click', () => {
+    const model = b.dataset.pfPop;
+    const active = b.classList.contains('on');
+    if (makeSel) { makeSel.value = ''; fillModels(); }
+    filterForm.elements.q.value = active ? '' : model;
+    syncPop();
+    applyFilter();
+  }));
   if (makeSel) {
     fetch('/api/port/makes').then(r => r.json()).then(d => {
       catalog = d.makes || [];
@@ -1910,8 +1980,8 @@
       const u = new URLSearchParams(location.search);
       if (u.get('make')) { makeSel.value = u.get('make'); fillModels(); if (u.get('model')) modelSel.value = u.get('model'); }
     }).catch(() => {});
-    makeSel.addEventListener('change', () => { filterForm.elements.q.value = ''; fillModels(); });
-    modelSel.addEventListener('change', () => { filterForm.elements.q.value = ''; });
+    makeSel.addEventListener('change', () => { filterForm.elements.q.value = ''; syncPop(''); fillModels(); });
+    modelSel.addEventListener('change', () => { filterForm.elements.q.value = ''; syncPop(''); });
   }
   filterForm?.addEventListener('input', () => { clearTimeout(applyFilter.t); applyFilter.t = setTimeout(applyFilter, 350); });
   filterForm?.addEventListener('submit', e => e.preventDefault());
@@ -1923,7 +1993,9 @@
   filterOut?.addEventListener('click', e => {
     if (e.target.closest('[data-pf-reset]')) {  // выйти из подборки: все поля — по умолчанию, стоянка — как была
       const f = filterForm.elements;
-      for (const k of ['country', 'year_from', 'q']) if (f[k]) f[k].value = '';
+      for (const k of ['country', 'year_from', 'q', 'make', 'model']) if (f[k]) f[k].value = '';
+      if (modelSel) modelSel.disabled = true;
+      syncPop('');
       budgetRange.value = budgetRange.max;
       budgetRange.dispatchEvent(new Event('input', {bubbles: true}));
       goal('filter_reset');
@@ -2028,6 +2100,7 @@
       const u = new URLSearchParams(location.search), f = filterForm.elements;
       if (u.get('budget')) { budgetRange.value = u.get('budget'); budgetRange.dispatchEvent(new Event('input')); }
       for (const k of ['country', 'year_from', 'q']) if (u.get(k) && f[k]) f[k].value = u.get(k);
+      syncPop(f.q.value);
       if (['budget', 'country', 'year_from', 'q', 'make', 'model'].some(k => u.get(k)) || f.q.value) { filterForm.classList.add('open'); applyFilter(); }
     }
     let wide = !matchMedia('(max-width: 640px)').matches;
