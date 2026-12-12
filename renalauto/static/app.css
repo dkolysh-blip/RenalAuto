@@ -3472,3 +3472,81 @@ body.port-page .top-mob-cta { display: none; }
   .pd-acts .pd-btn.main { width: 100%; }
   .port-tip { display: none !important; }
 }
+
+
+/* ===================================================================================================
+   Страновая живая сцена для калькулятора (.calc-stage: Корея / Китай / Япония)
+   =================================================================================================== */
+.seg em { font-style: normal; font-size: 11px; opacity: .7; margin-left: 2px; }
+.calc-stage {
+  margin: 0 0 22px; padding: 14px 16px 14px; border-radius: 20px;
+  background: #12161f; border: 1px solid rgba(255, 255, 255, .08);
+  color: #f3f4f6; display: grid; gap: 12px;
+  box-shadow: 0 18px 42px rgba(12, 16, 28, .16);
+}
+.cs-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px 14px; flex-wrap: wrap;
+}
+.cs-tabs {
+  display: inline-flex; padding: 3px; border-radius: 999px;
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1);
+}
+.cs-tabs button {
+  appearance: none; border: 0; background: transparent; color: rgba(255, 255, 255, .7);
+  padding: 7px 13px; border-radius: 999px; font: 600 13px/1 Onest, system-ui, sans-serif;
+  cursor: pointer; white-space: nowrap; transition: all .15s;
+}
+.cs-tabs button em { font-style: normal; font-size: 11px; opacity: .7; margin-left: 3px; }
+.cs-tabs button:hover { color: #fff; }
+.cs-tabs button.on { background: #fff; color: #0d0e10; }
+.cs-sub { font: 500 13px/1.2 Onest, system-ui, sans-serif; color: rgba(255, 255, 255, .64); }
+.cs-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.cs-status {
+  padding: 5px 10px; border-radius: 999px; font: 650 12px/1 Onest, system-ui, sans-serif;
+  white-space: nowrap;
+}
+.cs-status.ok { background: rgba(34, 197, 94, .16); color: #86efac; border: 1px solid rgba(34, 197, 94, .35); }
+.cs-status.warn { background: rgba(239, 68, 68, .18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, .4); }
+.cs-replay {
+  appearance: none; height: 28px; padding: 0 11px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .07);
+  color: #fff; font: 600 12px/1 Onest, system-ui, sans-serif; cursor: pointer;
+}
+.cs-replay:hover { background: var(--accent); border-color: var(--accent); }
+.cs-viewport {
+  width: 100%; border-radius: 14px; overflow: hidden; background: #0d1118;
+  border: 1px solid rgba(255, 255, 255, .08);
+}
+#calc-stage-svg { display: block; width: 100%; height: auto; aspect-ratio: 1120 / 240; }
+#calc-stage-svg .cs-zone-t { font: 700 11px/1 Onest, system-ui, sans-serif; fill: rgba(255, 255, 255, .62); letter-spacing: .08em; }
+#calc-stage-svg .cs-bay-t { font: 600 9px/1 Onest, system-ui, sans-serif; fill: rgba(255, 255, 255, .45); letter-spacing: .04em; }
+#calc-stage-svg .cs-barrier { transform-box: fill-box; transform-origin: center top; }
+.cs-steps {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+}
+.cs-steps li {
+  display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px;
+  background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .06);
+  font: 550 12px/1.2 Onest, system-ui, sans-serif; color: rgba(255, 255, 255, .52);
+  transition: all .2s;
+}
+.cs-steps li b {
+  width: 20px; height: 20px; border-radius: 50%; flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10.5px; background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .65);
+}
+.cs-steps li.active { color: #fff; border-color: rgba(211, 34, 28, .48); background: rgba(211, 34, 28, .14); }
+.cs-steps li.active b { background: var(--accent); color: #fff; }
+.cs-steps li.done { color: rgba(255, 255, 255, .86); }
+.cs-steps li.done b { background: rgba(34, 197, 94, .22); color: #86efac; }
+
+@media (max-width: 768px) {
+  .calc-stage { padding: 12px; gap: 10px; }
+  .cs-tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .cs-tabs button { padding: 7px 6px; font-size: 12px; text-align: center; }
+  .cs-sub { display: none; }
+  .cs-right { width: 100%; justify-content: space-between; margin-left: 0; }
+  .cs-steps { grid-template-columns: 1fr 1fr; }
+}

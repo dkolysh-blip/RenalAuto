@@ -78,6 +78,33 @@
         <button type="button" class="gm-btn primary gm-g-cmp" id="gm-g-cmp" hidden>Сравнить</button>
       </div>
 
+      <!-- Превью Японии (скоро в живом терминале) -->
+      <div class="gm-jp-soon" id="gm-jp-soon" hidden>
+        <div class="gm-jp-card">
+          <svg class="gm-jp-svg" viewBox="0 0 420 96" aria-hidden="true">
+            <rect width="420" height="96" rx="10" fill="#0d121a"/>
+            <rect x="0" y="64" width="420" height="32" fill="#091018"/>
+            <line x1="0" y1="64" x2="420" y2="64" stroke="#d3221c" stroke-width="2"/>
+            <rect x="24" y="16" width="38" height="40" rx="3" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.16)"/>
+            <rect x="70" y="16" width="38" height="40" rx="3" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.16)"/>
+            <rect x="116" y="16" width="38" height="40" rx="3" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.16)"/>
+            <text x="43" y="39" text-anchor="middle" fill="rgba(255,255,255,.55)" font-size="8" font-weight="700">USS</text>
+            <text x="89" y="39" text-anchor="middle" fill="rgba(255,255,255,.55)" font-size="8" font-weight="700">TAA</text>
+            <text x="135" y="39" text-anchor="middle" fill="rgba(255,255,255,.55)" font-size="8" font-weight="700">HAA</text>
+            <path d="M154 36 L260 36 L260 76 L392 76" fill="none" stroke="#ff473e" stroke-width="2" stroke-dasharray="5 4"/>
+            <image href="/static/port/ship-studio.webp?v=18" x="230" y="52" width="160" height="38"/>
+          </svg>
+          <span class="gm-badge">Аукционы USS / TAA · Тояма (скоро)</span>
+          <h2>Аукционы Японии — скоро в живом терминале</h2>
+          <p>Прямой выкуп с японских аукционов, перевод аукционного листа и морской фрахт во Владивосток. Калькулятор уже считает привоз в иенах ¥ по курсу ЦБ.</p>
+          <div class="gm-brief-acts">
+            <a class="gm-btn primary" href="/calc?country=JP&amp;currency=JPY&amp;price=2000000">Посчитать в калькуляторе →</a>
+            <button type="button" class="gm-btn ghost" data-gm-jp-order>Оставить предзаказ</button>
+          </div>
+          <button type="button" class="gm-link" data-gm-zone="all">← Вернуться в Корею и Китай</button>
+        </div>
+      </div>
+
       <!-- Стартовый брифинг с миссиями -->
       <div class="gm-brief" id="gm-brief" role="dialog" aria-label="Старт подбора">
         <span class="gm-badge">Онлайн-терминал · {{ fmt(base_total) if base_total else 'Корея и Китай' }} авто</span>
@@ -99,6 +126,7 @@
           <button type="button" class="gm-pill on" data-gm-zone="all">Весь порт</button>
           <button type="button" class="gm-pill" data-gm-zone="KR">Корея</button>
           <button type="button" class="gm-pill" data-gm-zone="CN">Китай</button>
+          <button type="button" class="gm-pill" data-gm-zone="JP">Япония <em>скоро</em></button>
         </div>
 
         <div class="gm-dock-group" role="group" aria-label="Бюджет под ключ">
@@ -179,6 +207,7 @@
         <div class="gm-pfoot">
           <button type="button" class="gm-btn primary full" data-gm-go-route>Выбрать и проложить маршрут →</button>
           <button type="button" class="gm-btn ghost full" data-gm-garage-add>+ В гараж для сравнения</button>
+          <a class="gm-link" id="gm-ins-calc" href="/calc" target="_blank" rel="noopener">Посчитать точнее в калькуляторе ↗</a>
           <a class="gm-link" id="gm-ins-link" href="/cars" target="_blank" rel="noopener">Открыть полную карточку ↗</a>
         </div>
       </section>

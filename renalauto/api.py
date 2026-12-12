@@ -196,6 +196,7 @@ def create_app(settings: Settings | None = None, sources: dict[str, Source] | No
             "CNY": settings.rate_cny_rub,
             "USD": settings.rate_usd_rub,
             "EUR": settings.rate_eur_rub,
+            "JPY": getattr(settings, "rate_jpy_rub", 0.52),
         }
     )
     lead_hits: dict[str, deque[float]] = defaultdict(deque)
@@ -814,12 +815,12 @@ def create_app(settings: Settings | None = None, sources: dict[str, Source] | No
     @app.get("/api/calc", response_model=TurnkeyCalc)
     async def calc(
         price: float = Query(gt=0, le=1_000_000_000),
-        currency: Literal["RUB", "KRW", "CNY", "USD", "EUR"] = "RUB",
+        currency: Literal["RUB", "KRW", "CNY", "JPY", "USD", "EUR"] = "RUB",
         cc: int = Query(1600, ge=0, le=10_000),
         hp: int = Query(150, ge=0, le=2000),
         age: Literal["new", "mid", "old"] = "mid",
         engine: Literal["ice", "hybrid", "ev"] = "ice",
-        country: Literal["KR", "CN"] = "KR",
+        country: Literal["KR", "CN", "JP"] = "KR",
     ) -> TurnkeyCalc:
         """Ориентировочная цена под ключ для физлица: пошлина, утильсбор, сборы, доставка, вознаграждение."""
         price_rub = rates.rub(price, currency)
@@ -828,7 +829,7 @@ def create_app(settings: Settings | None = None, sources: dict[str, Source] | No
             raise HTTPException(503, "Нет курса валют — попробуйте позже")
         return turnkey(
             price_rub=price_rub, cc=cc, hp=hp, age=age, engine=engine, eur_rub=eur, fee_rub=settings.deal_fee_rub,
-            logistics_rub=settings.deal_logistics_kr_rub if country == "KR" else settings.deal_logistics_cn_rub,
+            logistics_rub=settings.deal_logistics_cn_rub if country == "CN" else settings.deal_logistics_kr_rub,
             papers_rub=settings.deal_papers_rub,
         )
 

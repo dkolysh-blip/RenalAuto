@@ -9,6 +9,30 @@
   <p class="muted">Считает так же, как считаем мы: пошлина, утильсбор и сборы — по действующим ставкам, курс — ЦБ на сегодня. Меняйте параметры — итог пересчитывается сразу, каждую строку можно проверить ниже.</p>
 </section>
 
+<section class="calc-stage" id="calc-stage" data-country="KR" aria-label="Схема доставки по стране">
+  <div class="cs-head">
+    <div class="cs-tabs" role="tablist" aria-label="Страна привоза">
+      <button type="button" class="on" role="tab" aria-selected="true" data-cs-country="KR">Корея · Пусан</button>
+      <button type="button" role="tab" aria-selected="false" data-cs-country="CN">Китай · Суйфэньхэ</button>
+      <button type="button" role="tab" aria-selected="false" data-cs-country="JP">Япония <em>скоро</em></button>
+    </div>
+    <span class="cs-sub" data-cs-sub>Морской порт Пусан → паром Ro-Ro во Владивосток</span>
+    <div class="cs-right">
+      <span class="cs-status ok" data-cs-status>✓ Льготный утильсбор</span>
+      <button type="button" class="cs-replay" data-cs-replay title="Повторить анимацию">Повторить ↻</button>
+    </div>
+  </div>
+  <div class="cs-viewport">
+    <svg id="calc-stage-svg" viewBox="0 0 1120 240" preserveAspectRatio="xMidYMid meet"></svg>
+  </div>
+  <ol class="cs-steps" data-cs-steps>
+    <li class="active" data-cs-st="0"><b>01</b><span>Осмотр в Корее</span></li>
+    <li data-cs-st="1"><b>02</b><span>Погрузка на Ro-Ro паром</span></li>
+    <li data-cs-st="2"><b>03</b><span>Морской переход во Владивосток</span></li>
+    <li data-cs-st="3"><b>04</b><span>Таможня и ЭПТС</span></li>
+  </ol>
+</section>
+
 <div class="calc calc-page">
   <form class="calc-form panel" data-calc>
     <div class="calc-pick">
@@ -26,6 +50,7 @@
         <fieldset class="seg"><legend>Откуда</legend>
           <label><input type="radio" name="country" value="KR" checked> Корея</label>
           <label><input type="radio" name="country" value="CN"> Китай</label>
+          <label><input type="radio" name="country" value="JP"> Япония <em>скоро</em></label>
         </fieldset>
         <fieldset class="seg"><legend>Двигатель</legend>
           <label><input type="radio" name="engine" value="ice" checked> Бензин / дизель</label>
@@ -44,7 +69,7 @@
         <div class="calc-row">
           <div class="field"><label for="calc-price">Цена машины на площадке</label><input id="calc-price" name="price" type="text" value="1 500 000" inputmode="numeric" autocomplete="off" data-money></div>
           <div class="field"><label for="calc-cur">Валюта</label>
-            <select id="calc-cur" name="currency"><option value="RUB">₽ рубли</option><option value="KRW">₩ воны</option><option value="CNY">¥ юани</option><option value="USD">$ доллары</option></select></div>
+            <select id="calc-cur" name="currency"><option value="RUB">₽ рубли</option><option value="KRW">₩ воны</option><option value="CNY">¥ юани</option><option value="JPY">¥ иены</option><option value="USD">$ доллары</option></select></div>
         </div>
         <p class="muted small">Мощность смотрите в объявлении или в характеристиках модели: от неё зависит утильсбор. Если не знаете — оставьте 150 л.с. и уточните у менеджера.</p>
       </div>

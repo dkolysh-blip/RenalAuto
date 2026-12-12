@@ -181,6 +181,8 @@
   let selectedCity = { name: 'Владивосток', add: 0 };
   const garage = [];
   let orderBatch = null;
+  let jpOrderMode = false;
+  const jpSoonEl = document.getElementById('gm-jp-soon');
 
   function setTheme(next) {
     theme = next === 'day' ? 'day' : 'dusk';
@@ -279,8 +281,8 @@
   // --- Камера ---
   const ZONE_VIEWS = {
     all: () => [0, 0, L.W, L.H],
-    KR: () => [16, 60, 616, 339],
-    CN: () => [590, 60, 600, 330],
+    KR: () => [10, 100, 650, 545],
+    CN: () => [590, 12, 608, 435],
   };
 
   function setView(v) {
@@ -314,9 +316,12 @@
 
   function setZone(zone) {
     hideTip();
-    activeZone = zone in ZONE_VIEWS ? zone : 'all';
+    activeZone = zone in ZONE_VIEWS ? zone : (zone === 'JP' ? 'JP' : 'all');
     document.querySelectorAll('[data-gm-zone]').forEach(b => b.classList.toggle('on', b.dataset.gmZone === activeZone));
-    if (phase === 'lobby' || phase === 'explore') flyTo(ZONE_VIEWS[activeZone](), 650);
+    if (jpSoonEl) jpSoonEl.hidden = activeZone !== 'JP';
+    if (activeZone !== 'JP' && (phase === 'lobby' || phase === 'explore')) {
+      flyTo(ZONE_VIEWS[activeZone](), 650);
+    }
   }
 
   // --- Машины и слоты ---
@@ -990,13 +995,16 @@
     });
 
     if (next === 'lobby' || next === 'explore') {
+      jpOrderMode = false;
       cancelDispatch();
       if (mapLayer) mapLayer.hidden = true;
       stage.classList.remove('tilt-3d');
       svg.classList.remove('focused');
       gCars.querySelectorAll('.car.focus').forEach(el => el.classList.remove('focus'));
-      flyTo(ZONE_VIEWS[activeZone](), 620);
+      if (activeZone !== 'JP') flyTo(ZONE_VIEWS[activeZone](), 620);
     } else if (next === 'inspect' && selectedCar) {
+      jpOrderMode = false;
+      if (jpSoonEl) jpSoonEl.hidden = true;
       cancelDispatch();
       if (mapLayer) mapLayer.hidden = true;
       stage.classList.remove('tilt-3d');
@@ -1007,12 +1015,14 @@
       gDim?.setAttribute('cy', selectedCar.y.toFixed(1));
       flyTo(zoomBoxForCar(selectedCar), 640);
     } else if (next === 'route' && selectedCar) {
+      jpOrderMode = false;
+      if (jpSoonEl) jpSoonEl.hidden = true;
       orderBatch = null;
       svg.classList.remove('focused');
       populateRouteHud(selectedCar);
       flyTo(ZONE_VIEWS.all(), 580);
       runDispatch(selectedCar);
-    } else if (next === 'order' && selectedCar) {
+    } else if (next === 'order' && (selectedCar || jpOrderMode)) {
       populateOrderPass(selectedCar);
     }
   }
@@ -1079,6 +1089,16 @@
     const link = document.getElementById('gm-ins-link');
     link.href = d.path || '/cars';
     link.hidden = !d.path;
+    const calcLink = document.getElementById('gm-ins-calc');
+    if (calcLink) {
+      const q = new URLSearchParams({
+        country: d.country === 'CN' ? 'CN' : 'KR',
+        cc: String(d.cc || 1600),
+        age: (d.year && new Date().getFullYear() - d.year < 3) ? 'new' : 'mid',
+        ...(d.calc?.price ? { price: String(d.calc.price), currency: 'RUB' } : {}),
+      });
+      calcLink.href = '/calc?' + q;
+    }
     updateGarageBtn();
   }
 
@@ -1119,6 +1139,19 @@
   }
 
   function populateOrderPass(car) {
+    if (jpOrderMode) {
+      document.getElementById('gm-ord-route').textContent = 'Тояма / Аукцион USS → Владивосток';
+      const img = document.getElementById('gm-ord-img');
+      img.classList.remove('err');
+      img.src = '/static/port/cars/hyundai-palisade-silver.webp?v=' + V;
+      document.getElementById('gm-ord-title').textContent = 'Предзаказ авто из Японии';
+      document.getElementById('gm-ord-meta').textContent = 'Аукционы USS / TAA · в иенах ¥ по курсу ЦБ';
+      document.getElementById('gm-ord-price').textContent = 'под ключ';
+      document.getElementById('gm-ord-form-box').hidden = false;
+      document.getElementById('gm-ord-done').hidden = true;
+      document.getElementById('gm-ord-err').hidden = true;
+      return;
+    }
     const d = car.d;
     const isBatch = Array.isArray(orderBatch) && orderBatch.length > 1;
     const from = d.country === 'CN' ? 'Суйфэньхэ' : 'Пусан';
@@ -1190,9 +1223,17 @@
   document.querySelectorAll('[data-gm-zone]').forEach(b => b.addEventListener('click', () => {
     playSfx('click');
     if (phase === 'lobby') setPhase('explore');
-    setZone(b.dataset.gmZone);
-    applyFilter();
+    const z = b.dataset.gmZone;
+    setZone(z);
+    if (z !== 'JP') applyFilter();
   }));
+  document.querySelector('[data-gm-jp-order]')?.addEventListener('click', () => {
+    playSfx('click');
+    jpOrderMode = true;
+    selectedCar = null;
+    if (jpSoonEl) jpSoonEl.hidden = true;
+    setPhase('order');
+  });
 
   document.querySelectorAll('[data-gm-budget]').forEach(b => b.addEventListener('click', () => {
     playSfx('click');
@@ -1326,11 +1367,11 @@
     btn.textContent = 'Фиксируем расчёт…';
 
     const opts = [...document.querySelectorAll('#gm-r-opts input:checked')].map(i => i.dataset.opt);
-    const d = selectedCar?.d;
-    const isBatch = Array.isArray(orderBatch) && orderBatch.length > 1;
+    const d = jpOrderMode ? null : selectedCar?.d;
+    const isBatch = !jpOrderMode && Array.isArray(orderBatch) && orderBatch.length > 1;
     const comment = [
       'Интерактивный терминал (/play)',
-      isBatch ? `Подборка из гаража: ${orderBatch.map(label).join('; ')}` : (d ? `Авто: ${label(d)}` : null),
+      jpOrderMode ? 'Предзаказ авто из Японии (аукционы USS / TAA)' : (isBatch ? `Подборка из гаража: ${orderBatch.map(label).join('; ')}` : (d ? `Авто: ${label(d)}` : null)),
       `Город: ${selectedCity.name}`,
       `Связь: ${ordChannel}`,
       opts.length ? `Опции: ${opts.join(', ')}` : null,
@@ -1345,16 +1386,18 @@
           source: d?.demo ? null : d?.source || null,
           external_id: d?.demo ? null : d?.id || null,
           budget_rub: d?.turnkey ? (selectedCity.add ? d.turnkey + selectedCity.add : d.turnkey) : null,
-          kind: isBatch ? 'pick' : 'calc', page: '/play', website: form.elements.website.value,
+          kind: jpOrderMode || isBatch ? 'pick' : 'calc', page: '/play', website: form.elements.website.value,
         }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.detail || 'Не удалось отправить заявку');
       playSfx('done');
       document.getElementById('gm-ord-id').textContent = body.id ? `#${body.id}` : '';
-      document.getElementById('gm-ord-summary').textContent = isBatch
-        ? `Подборка из ${orderBatch.length} авто · доставка в г. ${selectedCity.name}. Подробный расклад направим в ${ordChannel}.`
-        : `${d ? label(d) : 'Автомобиль'} · доставка в г. ${selectedCity.name}. Направим подробный расчёт в ${ordChannel}.`;
+      document.getElementById('gm-ord-summary').textContent = jpOrderMode
+        ? `Предзаказ авто из Японии (USS / TAA) · доставка в г. ${selectedCity.name}. Подборку лотов направим в ${ordChannel}.`
+        : isBatch
+          ? `Подборка из ${orderBatch.length} авто · доставка в г. ${selectedCity.name}. Подробный расклад направим в ${ordChannel}.`
+          : `${d ? label(d) : 'Автомобиль'} · доставка в г. ${selectedCity.name}. Направим подробный расчёт в ${ordChannel}.`;
       const carLink = document.getElementById('gm-ord-carlink');
       carLink.href = d?.path || '/cars';
       carLink.hidden = isBatch || !d?.path;

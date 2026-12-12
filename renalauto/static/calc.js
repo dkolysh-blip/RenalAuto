@@ -18,7 +18,214 @@
   const mln = n => (n / 1e6).toFixed(2).replace('.', ',') + ' млн ₽';
   const rub = n => Math.round(n).toLocaleString('ru-RU') + ' ₽';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  let timer = 0, seq = 0, last = null;
+  let timer = 0, seq = 0, last = null, catalog = [], chosen = null;
+
+  // --- Страновая анимация калькулятора (Корея / Китай / Япония) -------------------
+  const stageEl = document.getElementById('calc-stage');
+  const stageSvg = document.getElementById('calc-stage-svg');
+  const stageSub = document.querySelector('[data-cs-sub]');
+  const stageStatus = document.querySelector('[data-cs-status]');
+  const stageSteps = document.querySelectorAll('[data-cs-steps] li');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let stageAnimSeq = 0;
+
+  const CALC_COUNTRIES = {
+    KR: {
+      sub: 'Порт Пусан → паром Ro-Ro во Владивосток',
+      sprite: 'kia-k5-white',
+      steps: ['Осмотр на площадке в Корее', 'Погрузка на Ro-Ro паром', 'Морской фрахт во Владивосток', 'Таможня и выпуск ЭПТС'],
+      neighbors: [
+        { x: 96, y: 120, sprite: 'hyundai-sonata-silver' },
+        { x: 162, y: 120, sprite: 'kia-sportage-black' },
+        { x: 228, y: 120, sprite: 'genesis-g80-graphite' },
+        { x: 360, y: 120, sprite: 'kia-sorento-white' },
+      ],
+      carBayX: 294,
+    },
+    CN: {
+      sub: 'Сухопутный хаб Суйфэньхэ → автовоз через КПП во Владивосток',
+      sprite: 'zeekr-001-blue',
+      steps: ['Проверка лота в Китае', 'Погрузка на автовоз', 'Переход КПП Суйфэньхэ', 'Таможня и выпуск ЭПТС'],
+      neighbors: [
+        { x: 96, y: 152, sprite: 'geely-monjaro-native' },
+        { x: 162, y: 152, sprite: 'byd-song-native' },
+        { x: 228, y: 152, sprite: 'byd-seal-native' },
+        { x: 360, y: 152, sprite: 'chery-tiggo8-native' },
+      ],
+      carBayX: 294,
+    },
+    JP: {
+      sub: 'Аукцион и порт Тояма → судно Ro-Ro во Владивосток (скоро в каталоге)',
+      sprite: 'hyundai-palisade-silver',
+      steps: ['Торги на аукционе USS / TAA', 'Доставка в порт Тояма', 'Фрахт во Владивосток', 'Таможня и выпуск ЭПТС'],
+      neighbors: [
+        { x: 96, y: 120, sprite: 'sedan-white' },
+        { x: 162, y: 120, sprite: 'suv-grey' },
+        { x: 228, y: 120, sprite: 'van-pearl' },
+        { x: 360, y: 120, sprite: 'hatch-blue' },
+      ],
+      carBayX: 294,
+    },
+  };
+
+  function calcStageSprite() {
+    const c = form.elements.country?.value || 'KR';
+    const eng = form.elements.engine?.value || 'ice';
+    if (chosen?.sprite) return chosen.sprite;
+    if (eng === 'ev') return c === 'KR' ? 'hyundai-ioniq5-silver' : 'byd-seal-native';
+    return CALC_COUNTRIES[c]?.sprite || 'kia-k5-white';
+  }
+
+  function setCalcStep(idx) {
+    stageSteps.forEach((li, i) => {
+      li.classList.toggle('done', i < idx);
+      li.classList.toggle('active', i === idx);
+    });
+  }
+
+  function renderCalcStage(passable = true) {
+    if (!stageEl || !stageSvg) return;
+    const country = form.elements.country?.value || 'KR';
+    const cfg = CALC_COUNTRIES[country] || CALC_COUNTRIES.KR;
+    const mySeq = ++stageAnimSeq;
+    stageEl.dataset.country = country;
+    document.querySelectorAll('[data-cs-country]').forEach(b => {
+      const on = b.dataset.csCountry === country;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    if (stageSub) stageSub.textContent = cfg.sub;
+    stageSteps.forEach((li, i) => {
+      const sp = li.querySelector('span');
+      if (sp && cfg.steps[i]) sp.textContent = cfg.steps[i];
+    });
+    if (stageStatus) {
+      stageStatus.className = 'cs-status ' + (passable ? 'ok' : 'warn');
+      stageStatus.textContent = passable ? '✓ Льготный утиль до 160 л.с.' : '⚠ Коммерческий утиль (> 160 л.с.)';
+    }
+
+    const activeSprite = calcStageSprite();
+    const bays = Array.from({ length: 5 }, (_, i) => {
+      const bx = 70 + i * 66;
+      const by = country === 'CN' ? 114 : 84;
+      return `<rect x="${bx}" y="${by}" width="52" height="78" rx="4" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.16)" stroke-width="1"/>
+        <text x="${bx + 26}" y="${by - 6}" text-anchor="middle" class="cs-bay-t">${country === 'JP' ? 'LOT ' + (401 + i) : '0' + (i + 1)}</text>`;
+    }).join('');
+    const neighborImgs = cfg.neighbors.map(n =>
+      `<image href="/static/port/cars/${n.sprite}.webp?v=18" x="${n.x - 21}" y="${n.y - 42}" width="42" height="84" opacity=".88"/>`
+    ).join('');
+    const gateColor = passable ? '#22c55e' : '#ef4444';
+
+    if (country === 'CN') {
+      stageSvg.innerHTML = `
+        <rect width="1120" height="240" fill="#141820"/>
+        <rect x="0" y="24" width="1120" height="58" fill="#1a202b"/>
+        <line x1="0" y1="24" x2="1120" y2="24" stroke="rgba(255,255,255,.16)"/>
+        <line x1="0" y1="82" x2="1120" y2="82" stroke="rgba(255,255,255,.16)"/>
+        <line x1="16" y1="53" x2="1100" y2="53" stroke="rgba(255,255,255,.28)" stroke-dasharray="14 10" stroke-width="1.5"/>
+        <text x="24" y="18" class="cs-zone-t">КИТАЙ · СУХОПУТНЫЙ ХАБ СУЙФЭНЬХЭ</text>
+        <text x="1096" y="18" text-anchor="end" class="cs-zone-t">УССУРИЙСК · ВЛАДИВОСТОК →</text>
+        ${bays}${neighborImgs}
+        <g transform="translate(820 14)">
+          <rect x="0" y="4" width="76" height="68" rx="4" fill="rgba(30,36,48,.9)" stroke="#d3221c" stroke-width="1.5"/>
+          <text x="38" y="88" text-anchor="middle" class="cs-bay-t">КПП СУЙФЭНЬХЭ</text>
+          <circle cx="10" cy="14" r="4" fill="${gateColor}"/>
+          <rect class="cs-barrier" x="8" y="34" width="4" height="36" rx="2" fill="#ef4444"/>
+        </g>
+        <path class="cs-route" d="M294 152 L294 53 L1090 53" fill="none" stroke="#ff473e" stroke-width="2.5" stroke-dasharray="7 6"/>
+        <g class="cs-truck" transform="translate(310 53)">
+          <image href="/static/port/truck-studio.webp?v=18" x="-112" y="-19" width="152" height="38"/>
+          <image class="cs-truck-car" href="/static/port/cars/${activeSprite}.webp?v=18" x="-44" y="-16" width="32" height="64" transform="rotate(90 -28 0)" opacity="0"/>
+        </g>
+        <g class="cs-car" transform="translate(294 152)">
+          <image href="/static/port/cars/${activeSprite}.webp?v=18" x="-23" y="-46" width="46" height="92"/>
+        </g>`;
+    } else {
+      const title = country === 'JP' ? 'ЯПОНИЯ · АУКЦИОН И ПОРТ ТОЯМА (СКОРО)' : 'КОРЕЯ · МОРСКОЙ ПОРТ ПУСАН';
+      stageSvg.innerHTML = `
+        <rect width="1120" height="240" fill="#131720"/>
+        <rect x="440" y="0" width="680" height="240" fill="#0b121c"/>
+        <rect x="440" y="0" width="5" height="240" fill="#d3221c"/>
+        <text x="24" y="22" class="cs-zone-t">${title}</text>
+        <text x="1096" y="22" text-anchor="end" class="cs-zone-t">МОРСКОЙ ПУТЬ · ВЛАДИВОСТОК →</text>
+        <rect x="424" y="106" width="56" height="28" rx="3" fill="#232831" stroke="#d3221c" stroke-width="1.2"/>
+        <circle cx="432" cy="96" r="4.5" fill="${gateColor}"/>
+        ${bays}${neighborImgs}
+        <path class="cs-route" d="M294 120 L485 120 L1085 120" fill="none" stroke="#ff473e" stroke-width="2.5" stroke-dasharray="7 6"/>
+        <g class="cs-ship" transform="translate(476 62)">
+          <image href="/static/port/ship-studio.webp?v=18" x="0" y="0" width="520" height="122"/>
+          <image class="cs-ship-car" href="/static/port/cars/${activeSprite}.webp?v=18" x="155" y="20" width="30" height="60" transform="rotate(90 170 50)" opacity="0"/>
+        </g>
+        <g class="cs-car" transform="translate(294 120)">
+          <image href="/static/port/cars/${activeSprite}.webp?v=18" x="-23" y="-46" width="46" height="92"/>
+        </g>`;
+    }
+
+    setCalcStep(0);
+    if (reduce.matches) { setCalcStep(3); return; }
+
+    const carG = stageSvg.querySelector('.cs-car');
+    if (country === 'CN') {
+      const truckG = stageSvg.querySelector('.cs-truck');
+      const truckCar = stageSvg.querySelector('.cs-truck-car');
+      const barrier = stageSvg.querySelector('.cs-barrier');
+      const driveAnim = carG?.animate([
+        { transform: 'translate(294px, 152px)' },
+        { transform: 'translate(294px, 74px)' },
+      ], { duration: 1100, easing: 'ease-in-out', fill: 'forwards' });
+      const afterDrive = () => {
+        if (mySeq !== stageAnimSeq) return;
+        setCalcStep(1);
+        if (carG) carG.style.opacity = '0';
+        if (truckCar) truckCar.setAttribute('opacity', '1');
+        if (passable && barrier) barrier.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.15)' }], { duration: 400, fill: 'forwards' });
+        setTimeout(() => {
+          if (mySeq !== stageAnimSeq) return;
+          setCalcStep(2);
+          const tAnim = truckG?.animate([
+            { transform: 'translate(310px, 53px)' },
+            { transform: passable ? 'translate(1060px, 53px)' : 'translate(760px, 53px)' },
+          ], { duration: 2400, easing: 'cubic-bezier(.4,0,.4,1)', fill: 'forwards' });
+          if (tAnim) tAnim.onfinish = () => { if (mySeq === stageAnimSeq) setCalcStep(3); };
+          else setCalcStep(3);
+        }, 300);
+      };
+      if (driveAnim) driveAnim.onfinish = afterDrive; else afterDrive();
+    } else {
+      const shipG = stageSvg.querySelector('.cs-ship');
+      const shipCar = stageSvg.querySelector('.cs-ship-car');
+      const boardAnim = carG?.animate([
+        { transform: 'translate(294px, 120px) rotate(90deg)' },
+        { transform: 'translate(496px, 120px) rotate(90deg)' },
+      ], { duration: 1300, easing: 'ease-in-out', fill: 'forwards' });
+      const afterBoard = () => {
+        if (mySeq !== stageAnimSeq) return;
+        setCalcStep(1);
+        if (carG) carG.style.opacity = '0';
+        if (shipCar) shipCar.setAttribute('opacity', '1');
+        setTimeout(() => {
+          if (mySeq !== stageAnimSeq) return;
+          setCalcStep(2);
+          const sAnim = shipG?.animate([
+            { transform: 'translate(476px, 62px)' },
+            { transform: passable ? 'translate(760px, 62px)' : 'translate(540px, 62px)' },
+          ], { duration: 2600, easing: 'cubic-bezier(.4,0,.4,1)', fill: 'forwards' });
+          if (sAnim) sAnim.onfinish = () => { if (mySeq === stageAnimSeq) setCalcStep(3); };
+          else setCalcStep(3);
+        }, 350);
+      };
+      if (boardAnim) boardAnim.onfinish = afterBoard; else afterBoard();
+    }
+  }
+
+  document.querySelectorAll('[data-cs-country]').forEach(btn => btn.addEventListener('click', () => {
+    const c = btn.dataset.csCountry;
+    if (form.elements.country) form.elements.country.value = c;
+    const curEl = form.elements.currency;
+    if (curEl && curEl.value !== 'RUB') curEl.value = c === 'CN' ? 'CNY' : c === 'JP' ? 'JPY' : 'KRW';
+    run();
+  }));
+  document.querySelector('[data-cs-replay]')?.addEventListener('click', () => renderCalcStage(last ? last.r.passable : true));
 
   async function run() {
     const params = new URLSearchParams(new FormData(form));
@@ -45,6 +252,7 @@
       bar.innerHTML = parts.map((l, i) => `<i style="flex:${l.rub} 1 0;background:${SHARE_COLORS[i % SHARE_COLORS.length]}" title="${esc(l.title)}"></i>`).join('');
       legend.innerHTML = parts.map((l, i) => `<li><i style="background:${SHARE_COLORS[i % SHARE_COLORS.length]}"></i>` +
         `<span>${esc(l.title.replace(/ \(.*\)$/, ''))}</span><b>${l.rub >= 1e6 ? mln(l.rub) : rub(l.rub)}</b><small>${Math.max(1, Math.round(l.rub / sum * 100))}\u00a0%</small></li>`).join('');
+      renderCalcStage(r.passable);
     } catch (err) {
       if (my === seq) verdict.textContent = err.message;
     }
@@ -84,7 +292,6 @@ const comment = `Расчёт из калькулятора: ${what}${label('cou
     year: form.querySelector('[data-calc-year]'), info: form.querySelector('[data-calc-info]')};
   const showBtn = box.querySelector('[data-calc-show]');
   const showText = showBtn?.textContent;
-  let catalog = [], chosen = null;
   const carName = (make, model) => model.toLowerCase().startsWith(make.toLowerCase()) ? model : `${make} ${model}`;  // не «Audi Audi A4L»
   const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c;
   const opts = (sel, items, empty) => {
@@ -121,7 +328,7 @@ const comment = `Расчёт из калькулятора: ${what}${label('cou
     setVal('price', yr.price); setVal('currency', 'RUB');
     showCar(`${carName(chosen.make, chosen.model)} ${y}`,
       `${chosen.country === 'CN' ? 'из Китая' : 'из Кореи'}${chosen.cc ? ' · ' + (chosen.cc / 1000).toFixed(1).replace('.', ',') + ' л' : ''} · ${ENGINE[chosen.engine] || ''}`,
-      chosen.sprite ? `/static/port/cars/${chosen.sprite}.webp?v=11` : null);
+      chosen.sprite ? `/static/port/cars/${chosen.sprite}.webp?v=18` : null);
     pickEl.info.innerHTML = `<b>${esc(carName(chosen.make, chosen.model))} ${y}</b>: ${yr.n} ${plural(yr.n, 'объявление', 'объявления', 'объявлений')} в ленте, ` +
       `цена машины — типичная за этот год. Мощность в объявлениях не указана — проверьте поле «Мощность». <button type="button" data-calc-reset>Сбросить</button>`;
     run();
