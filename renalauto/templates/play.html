@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Терминал заказа авто — интерактивный шоурум | {{ company }}</title>
+  <meta name="description" content="Бесшовный интерактивный терминал подбора и заказа авто из Кореи и Китая: выберите машину на стоянке, проверьте цену под ключ и отправьте в путь.">
+  <meta name="theme-color" content="#0b0d11">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/static/play.css?v={{ asset_version }}">
+</head>
+<body class="gm-body studio-dusk" data-phase="lobby" data-base-total="{{ base_total or 0 }}">
+  <header class="gm-hud">
+    <div class="gm-hud-l">
+      <a class="gm-brand" href="/" title="На классический сайт">
+        <img src="/static/brand/renal-auto-logo-white.svg" alt="{{ company }}" width="136" height="22">
+      </a>
+      <a class="gm-exit" href="/">← Классический сайт</a>
+    </div>
+
+    <nav class="gm-steps" aria-label="Этапы заказа">
+      <button type="button" class="gm-step active" data-step="explore"><b>01</b><span>Стоянка</span></button>
+      <span class="gm-step-sep" aria-hidden="true"></span>
+      <button type="button" class="gm-step" data-step="inspect"><b>02</b><span>Осмотр</span></button>
+      <span class="gm-step-sep" aria-hidden="true"></span>
+      <button type="button" class="gm-step" data-step="route"><b>03</b><span>Маршрут</span></button>
+      <span class="gm-step-sep" aria-hidden="true"></span>
+      <button type="button" class="gm-step" data-step="order"><b>04</b><span>Заказ</span></button>
+    </nav>
+
+    <div class="gm-hud-r">
+      {% if header_rates %}
+      <div class="gm-rates" title="{{ 'Курс ЦБ РФ' if rates_source == 'ЦБ РФ' else 'Курсы расчёта' }}">
+        {% for r in header_rates %}{% if r.code in ('USD', 'EUR', 'CNY', 'KRW') %}<span><b>{{ '1000' if r.per == 1000 }}{{ r.sym }}</b> {{ r.value }}</span>{% endif %}{% endfor %}
+      </div>
+      {% endif %}
+      <div class="gm-theme" role="group" aria-label="Освещение сцены">
+        <button type="button" class="on" data-gm-theme="dusk">Вечер</button>
+        <button type="button" data-gm-theme="day">День</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="gm-main">
+    <section class="gm-stage-wrap" aria-label="Интерактивный порт">
+      <div class="gm-stage studio-dusk" id="gm-stage"></div>
+      <div class="gm-tip" id="gm-tip" hidden aria-hidden="true"></div>
+      <div class="gm-toast" id="gm-mission-toast" hidden aria-live="polite"></div>
+
+      <div class="gm-brief" id="gm-brief" role="dialog" aria-label="Старт подбора">
+        <span class="gm-badge">Онлайн-терминал · {{ fmt(base_total) if base_total else 'Корея и Китай' }} авто</span>
+        <h1>Выберите машину прямо на стоянке</h1>
+        <p>Нажмите на любой автомобиль в Пусане или Суйфэньхэ: проверьте реальный расклад цены под ключ, проложите маршрут доставки в ваш город и зафиксируйте расчёт.</p>
+        <div class="gm-brief-acts">
+          <button type="button" class="gm-btn primary" data-gm-start>Выйти на стоянку →</button>
+          <button type="button" class="gm-btn ghost" data-gm-random>Случайный авто</button>
+        </div>
+      </div>
+
+      <footer class="gm-dock" id="gm-dock" aria-label="Быстрый подбор на стоянке">
+        <div class="gm-dock-group" role="group" aria-label="Зона терминала">
+          <button type="button" class="gm-pill on" data-gm-zone="all">Весь порт</button>
+          <button type="button" class="gm-pill" data-gm-zone="KR">Корея</button>
+          <button type="button" class="gm-pill" data-gm-zone="CN">Китай</button>
+        </div>
+
+        <div class="gm-dock-group" role="group" aria-label="Бюджет под ключ">
+          <button type="button" class="gm-pill on" data-gm-budget="">Любой</button>
+          <button type="button" class="gm-pill" data-gm-budget="1800000">до 1,8 млн</button>
+          <button type="button" class="gm-pill" data-gm-budget="2500000">до 2,5 млн</button>
+          <button type="button" class="gm-pill" data-gm-budget="3500000">до 3,5 млн</button>
+        </div>
+
+        <div class="gm-dock-group gm-models" role="group" aria-label="Популярные модели">
+          <button type="button" class="gm-pill" data-gm-model="Kia K5">Kia K5</button>
+          <button type="button" class="gm-pill" data-gm-model="Hyundai Tucson">Tucson</button>
+          <button type="button" class="gm-pill" data-gm-model="Geely Monjaro">Monjaro</button>
+          <button type="button" class="gm-pill" data-gm-model="BMW">BMW</button>
+          <button type="button" class="gm-pill" data-gm-model="BYD">BYD</button>
+        </div>
+
+        <div class="gm-dock-meta">
+          <span class="gm-count" data-gm-count>Загружаем машины…</span>
+          <button type="button" class="gm-pill accent" data-gm-random>Случайный авто</button>
+        </div>
+      </footer>
+    </section>
+
+    <aside class="gm-rail" id="gm-rail" aria-label="Карточка и заказ">
+      <!-- Этап 02: Осмотр в гараже -->
+      <section class="gm-panel" id="gm-inspector" aria-label="Осмотр выбранного авто">
+        <div class="gm-phead">
+          <button type="button" class="gm-back" data-gm-back="explore">← На стоянку</button>
+          <div class="gm-nav">
+            <button type="button" class="gm-icon-btn" data-gm-nav="-1" aria-label="Предыдущая машина">←</button>
+            <span data-gm-idx>1 / 1</span>
+            <button type="button" class="gm-icon-btn" data-gm-nav="1" aria-label="Следующая машина">→</button>
+          </div>
+        </div>
+
+        <div class="gm-car-hero">
+          <img id="gm-ins-photo" src="" alt="" onerror="this.classList.add('err')">
+          <span class="gm-car-badge" id="gm-ins-badge"></span>
+        </div>
+
+        <div class="gm-car-title">
+          <h2 id="gm-ins-title">—</h2>
+          <p class="gm-specs" id="gm-ins-specs"></p>
+        </div>
+
+        <div class="gm-checklist">
+          <details class="gm-check" open>
+            <summary><i class="ok"></i><span>Расчёт цены во Владивостоке</span><strong id="gm-ins-price">—</strong></summary>
+            <div class="gm-check-body">
+              <div class="gm-bar" id="gm-ins-bar"></div>
+              <ul class="gm-lines" id="gm-ins-lines"></ul>
+            </div>
+          </details>
+
+          <details class="gm-check" open>
+            <summary><i class="ok"></i><span>Таможенный статус</span><strong id="gm-ins-pass">Проходная</strong></summary>
+            <div class="gm-check-body">
+              <p class="gm-note" id="gm-ins-pass-note">Проходит по льготному утильсбору РФ (до 160 л.с. для физлиц).</p>
+            </div>
+          </details>
+
+          <details class="gm-check">
+            <summary><i class="ok"></i><span>Проверка перед выкупом</span><strong>Включена</strong></summary>
+            <div class="gm-check-body">
+              <p class="gm-note">Сверяем страховую историю ДТП и пробег по базе площадки, делаем фото/видео-осмотр с толщиномером до перевода оплаты.</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="gm-pfoot">
+          <button type="button" class="gm-btn primary full" data-gm-go-route>Выбрать и проложить маршрут →</button>
+          <a class="gm-link" id="gm-ins-link" href="/cars" target="_blank" rel="noopener">Открыть полную карточку ↗</a>
+        </div>
+      </section>
+
+      <!-- Этап 03: Маршрут и логистика -->
+      <section class="gm-panel" id="gm-route" aria-label="Настройка маршрута доставки">
+        <div class="gm-phead">
+          <button type="button" class="gm-back" data-gm-back="inspect">← К осмотру</button>
+          <button type="button" class="gm-back" data-gm-replay>Повторить путь ↻</button>
+        </div>
+
+        <div class="gm-route-car">
+          <b id="gm-r-title">—</b>
+          <span id="gm-r-origin">—</span>
+        </div>
+
+        <ol class="gm-stages" id="gm-r-stages">
+          <li data-st="0"><i>01</i><span>Осмотр и выкуп на площадке</span></li>
+          <li data-st="1"><i>02</i><span data-st-load>Погрузка на Ro-Ro / автовоз</span></li>
+          <li data-st="2"><i>03</i><span data-st-transit>Перевозка во Владивосток</span></li>
+          <li data-st="3"><i>04</i><span>Таможня и выпуск ЭПТС</span></li>
+          <li data-st="4"><i>05</i><span data-st-city>Выдача или доставка по РФ</span></li>
+        </ol>
+
+        <div class="gm-block">
+          <span class="gm-label">Город получения в РФ</span>
+          <div class="gm-chips" id="gm-r-cities" role="radiogroup" aria-label="Город получения">
+            <button type="button" class="gm-chip on" data-city="Владивосток" data-add="0">Владивосток <em>база</em></button>
+            <button type="button" class="gm-chip" data-city="Новосибирск" data-add="115000">Новосибирск <em>+115 т.</em></button>
+            <button type="button" class="gm-chip" data-city="Калуга" data-add="165000">Калуга <em>+165 т.</em></button>
+            <button type="button" class="gm-chip" data-city="Москва" data-add="170000">Москва <em>+170 т.</em></button>
+            <button type="button" class="gm-chip" data-city="Краснодар" data-add="190000">Краснодар <em>+190 т.</em></button>
+            <button type="button" class="gm-chip" data-city="Другой город" data-add="">Другой город</button>
+          </div>
+          <p class="gm-micro">Доставка по РФ — ориентировочно, точный тариф автовоза/ЖД подтвердит менеджер.</p>
+        </div>
+
+        <div class="gm-block">
+          <span class="gm-label">Опции сделки</span>
+          <div class="gm-toggles" id="gm-r-opts">
+            <label class="gm-toggle"><input type="checkbox" checked data-opt="Фото/видео-осмотр с замером ЛКП"><span>Фото/видео-осмотр с толщиномером</span><b>вкл.</b></label>
+            <label class="gm-toggle"><input type="checkbox" checked data-opt="Страхование груза в пути"><span>Страхование на море и по РФ</span><b>вкл.</b></label>
+            <label class="gm-toggle"><input type="checkbox" data-opt="Углублённая эндоскопия двигателя"><span>Эндоскопия и тест на подъёмнике</span><b>по запросу</b></label>
+          </div>
+        </div>
+
+        <div class="gm-total-box">
+          <div>
+            <small id="gm-r-sub">Во Владивостоке с растаможкой</small>
+            <strong id="gm-r-total">—</strong>
+          </div>
+          <button type="button" class="gm-btn primary full" data-gm-go-order>Оформить бронь и расчёт →</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Этап 04: Посадочный талон заказа / Готово -->
+    <div class="gm-modal-wrap" id="gm-order" role="dialog" aria-modal="true" aria-labelledby="gm-ord-head">
+      <div class="gm-pass">
+        <button type="button" class="gm-pass-close" data-gm-back="route" aria-label="Назад к маршруту">← К маршруту</button>
+
+        <div id="gm-ord-form-box">
+          <div class="gm-pass-head">
+            <span class="gm-pass-route" id="gm-ord-route">Пусан → Владивосток</span>
+            <h2 id="gm-ord-head">Посадочный талон на расчёт</h2>
+          </div>
+
+          <div class="gm-pass-car" id="gm-ord-car">
+            <img id="gm-ord-img" src="" alt="" onerror="this.classList.add('err')">
+            <div>
+              <b id="gm-ord-title">—</b>
+              <span id="gm-ord-meta">—</span>
+            </div>
+            <strong id="gm-ord-price">—</strong>
+          </div>
+
+          <form id="gm-ord-form" novalidate>
+            <div class="gm-fields">
+              <label>
+                <span>Ваше имя</span>
+                <input type="text" name="name" placeholder="Алексей" autocomplete="name" required>
+              </label>
+              <label>
+                <span>Телефон</span>
+                <input type="tel" name="phone" placeholder="+7 900 000-00-00" autocomplete="tel" required>
+              </label>
+            </div>
+
+            <div class="gm-block">
+              <span class="gm-label">Куда прислать расклад и отчёт</span>
+              <div class="gm-chips" id="gm-ord-chan" role="radiogroup">
+                <button type="button" class="gm-chip on" data-chan="Telegram">Telegram</button>
+                <button type="button" class="gm-chip" data-chan="MAX">MAX</button>
+                <button type="button" class="gm-chip" data-chan="Звонок менеджера">Звонок</button>
+              </div>
+            </div>
+
+            <input type="text" name="website" tabindex="-1" autocomplete="off" class="gm-hp" aria-hidden="true">
+            <p class="gm-err" id="gm-ord-err" hidden></p>
+
+            <button type="submit" class="gm-btn primary full" id="gm-ord-submit">Зафиксировать расчёт →</button>
+            <p class="gm-micro center">Отправляя заявку, вы соглашаетесь с <a href="/privacy" target="_blank" rel="noopener">политикой конфиденциальности</a>.</p>
+          </form>
+        </div>
+
+        <div id="gm-ord-done" hidden>
+          <div class="gm-stamp">ЗАЯВКА <span id="gm-ord-id">#—</span> ПРИНЯТА</div>
+          <h2>Машина закреплена в расчёте</h2>
+          <p class="gm-done-desc" id="gm-ord-summary">—</p>
+          <div class="gm-done-links">
+            {% if company_telegram %}<a class="gm-btn primary" href="{{ company_telegram }}" target="_blank" rel="noopener">Написать в Telegram ↗</a>{% endif %}
+            {% if company_max %}<a class="gm-btn ghost" href="{{ company_max }}" target="_blank" rel="noopener">Открыть MAX ↗</a>{% endif %}
+            <a class="gm-btn ghost" id="gm-ord-carlink" href="/cars" target="_blank" rel="noopener">Карточка авто ↗</a>
+          </div>
+          <button type="button" class="gm-link full" data-gm-restart>Вернуться в порт и выбрать ещё авто</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script id="play-data" type="application/json">{{ scene_json | safe }}</script>
+  <script src="/static/play.js?v={{ asset_version }}" defer></script>
+</body>
+</html>

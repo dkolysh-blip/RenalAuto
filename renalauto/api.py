@@ -745,6 +745,31 @@ def create_app(settings: Settings | None = None, sources: dict[str, Source] | No
             scene=json.dumps(scene, ensure_ascii=False).replace("</", "<\\/"),
         )
 
+    @app.get("/play", response_class=HTMLResponse, include_in_schema=False)
+    async def play_page(request: Request) -> HTMLResponse:
+        """Бесшовный игровой режим заказа авто: стоянка → осмотр → маршрут → бронь без перезагрузки."""
+        storage = storage_of(request)
+        cars, seen = [], set()
+        for country in ("KR", "CN"):
+            for l in storage.search(country=country, passable_only=True, limit=PORT_PER_ZONE):
+                if l.key not in seen and len([c for c in cars if c.listing.country == country]) < PORT_PER_ZONE:
+                    seen.add(l.key)
+                    cars.append(car_view(l, rates))
+        cur = {c: rates.get(c) for c in ("CNY", "KRW", "EUR")}
+        for c in cars:
+            guess_cc(c)
+        scene = {
+            "cars": [quote_car(c) for c in cars],
+            "demo": request.query_params.get("demo") == "1",
+            "rates": {k: v for k, v in cur.items() if v},
+            "rates_source": rates.source,
+        }
+        return render(
+            request, "play.html",
+            base_total=storage.count_passable(),
+            scene_json=json.dumps(scene, ensure_ascii=False).replace("</", "<\\/"),
+        )
+
     @app.get("/calc", response_class=HTMLResponse, include_in_schema=False)
     async def calc_page(request: Request) -> HTMLResponse:
         """Калькулятор для самостоятельного расчёта; пояснения к строкам берут ставки из тех же таблиц, что и расчёт."""
