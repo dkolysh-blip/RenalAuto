@@ -3275,6 +3275,7 @@ body.port-page .top-mob-cta { display: none; }
    Port Studio (2026-12-12): архитектурный терминал-шоурум, зум зон, Вечер/День и инспектор .port-dock
    =================================================================================================== */
 
+.port-scene-wrap { position: relative; }
 .port-scene-wrap .terminal-svg { filter: none; display: block; width: 100%; height: 100%; }
 .port-scene-wrap .terminal-hud { display: none !important; }
 .port-scene-wrap .terminal { background: #14171d; }
@@ -3313,7 +3314,56 @@ body.port-page .top-mob-cta { display: none; }
 .terminal.studio-dusk .ship-lights { display: inline; animation: nav-blink 2.4s ease-in-out infinite; }
 .terminal.studio-dusk .car.moving .beam,
 .terminal.studio-dusk .car.moving .tail { display: inline; }
-.terminal .car.spot .car-glow { stroke: rgba(255,255,255,.8); stroke-width: 1.6; }
+.terminal .car .car-reticle {
+  fill: none; stroke: rgba(255,255,255,0); stroke-width: 1.5;
+  stroke-linecap: round; stroke-linejoin: round; transition: stroke .18s, filter .18s;
+}
+.terminal .car.hover .car-reticle,
+.terminal .car:hover .car-reticle { stroke: rgba(255,255,255,.65); }
+.terminal.studio-day .car.hover .car-reticle,
+.terminal.studio-day .car:hover .car-reticle { stroke: rgba(18,19,22,.65); }
+.terminal .car.spot .car-reticle,
+.terminal .car.focus .car-reticle { stroke: #fff; filter: drop-shadow(0 0 3px rgba(255,255,255,.45)); }
+.terminal.studio-day .car.spot .car-reticle,
+.terminal.studio-day .car.focus .car-reticle { stroke: #121316; filter: drop-shadow(0 0 2px rgba(255,255,255,.7)); }
+.terminal .car.hover .car-glow,
+.terminal .car:hover .car-glow,
+.terminal .car.spot .car-glow,
+.terminal .car.focus .car-glow { stroke: rgba(255,255,255,.16); stroke-width: 1; fill: rgba(255,255,255,.03); }
+.terminal .t-ramp {
+  transition: transform .65s cubic-bezier(.4, 0, .2, 1), opacity .45s;
+  transform-box: fill-box; transform-origin: center top;
+}
+.terminal .t-ramp.retracted { transform: translateY(-16px) scaleY(.25); opacity: .2; }
+.terminal .ship-wake { opacity: 0; transition: opacity .6s; }
+.terminal .ship-body.moving .ship-wake { opacity: 1; }
+.terminal .car.dimmed { opacity: .22; transition: opacity .22s; }
+@keyframes car-in { from { opacity: 0; } to { opacity: 1; } }
+.terminal .car.car-in { animation: car-in .35s ease-out; }
+
+/* Компактная плашка при наведении на авто (.port-tip) */
+.port-tip {
+  position: absolute; z-index: 14; pointer-events: none;
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 11px; border-radius: 12px;
+  background: rgba(15, 17, 21, .92); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .42);
+  color: #f3f4f6; font-family: Onest, system-ui, sans-serif;
+  white-space: nowrap; transition: opacity .12s ease;
+}
+.port-tip[hidden] { display: none; }
+.port-tip .pt-flag { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
+.port-tip .pt-flag.kr { background: #38bdf8; box-shadow: 0 0 6px rgba(56,189,248,.65); }
+.port-tip .pt-flag.cn { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,.65); }
+.port-tip .pt-txt { display: grid; gap: 1px; line-height: 1.15; }
+.port-tip .pt-txt b { font-size: 12.5px; font-weight: 650; color: #fff; }
+.port-tip .pt-txt small { font-size: 11px; color: rgba(255,255,255,.6); }
+.port-tip strong {
+  font-size: 13px; font-weight: 700; color: #fff;
+  font-variant-numeric: tabular-nums; padding-left: 6px;
+  border-left: 1px solid rgba(255,255,255,.12);
+}
 
 /* Верхняя студийная панель управления (.psb-bar) */
 .psb-bar { gap: 10px 14px; padding: 4px 4px 10px; }
@@ -3413,4 +3463,5 @@ body.port-page .top-mob-cta { display: none; }
   .pd-price { order: 2; }
   .pd-acts { order: 4; display: grid; grid-template-columns: auto 1fr auto; width: 100%; }
   .pd-acts .pd-btn.main { width: 100%; }
+  .port-tip { display: none !important; }
 }

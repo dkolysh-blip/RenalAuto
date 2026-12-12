@@ -5,7 +5,7 @@
   const dataEl = document.getElementById('port-data');
   if (!root || !dataEl) return;
   const NS = 'http://www.w3.org/2000/svg';
-  const ASSETS = '/static/port', V = '15';  // V — поднять после перерендера
+  const ASSETS = '/static/port', V = '16';  // V — поднять после перерендера
   const NIGHT = new URLSearchParams(location.search).get('night') === '1';
   let studioTheme = new URLSearchParams(location.search).get('theme') === 'day' ? 'day' : 'dusk';
   const stageBox = root.closest('.port-stage-box');
@@ -96,28 +96,28 @@
   // Две раскладки: широкая (десктоп) и узкая вертикальная полоса в 2 ряда (телефон), судно внизу.
   // Каждое место: где стоит машина и три маршрута — заезд через ворота, выезд обратно и путь к рампе.
   function wideLayout() {
-    // Чистая симметричная сцена порта без правой колонки карточек (W = 1200: слева Корея 30..600, справа Китай 610..1180, внизу море с паромом, сверху трасса автовоза).
-    const W = 1200, H = 660, road = 40, a = 276, apron = 440, quay = 478, rampX = 380, ZW = 570, COLS = 8;
+    // Архитектурный терминал: по 2 ряда x 10 мест (40 слотов всего), шаг 51, справа выезд КПП -> Владивосток.
+    const W = 1200, H = 660, road = 40, a = 276, apron = 440, quay = 478, rampX = 380, ZW = 570, COLS = 10;
     const rows = [214, 338];
     const zones = [{zone: 'KR', x0: 30}, {zone: 'CN', x0: 610}];
     const slots = [];
     for (const z of zones) {
       const cx = z.x0 + 24;
       for (const sy of rows) for (let i = 0; i < COLS; i++) {
-        const sx = z.x0 + 82 + i * 64;
+        const sx = z.x0 + 76.5 + i * 51;
         slots.push({
           zone: z.zone, x: sx, y: sy, col: i,
-          chip: [sx, sy + (a > sy ? -57 : 57)],  // ценник — у дальнего края места, проезд остаётся чистым
+          chip: [sx, sy + (a > sy ? -57 : 57)],
           in: [[-60, road], [cx, road], [cx, a], [sx, a], [sx, sy]],
           out: [[sx, sy], [sx, a], [cx, a], [cx, road], [-60, road]],
-          ramp: z.zone === 'CN' ? [[sx, sy], [sx, a], [cx, a], [cx, road + 30]]  // Китай — к дороге, там забирает автовоз
-            : [[sx, sy], [sx, a], [cx, a], [cx, apron], [rampX, apron], [rampX, quay + 40]],
+          ramp: z.zone === 'CN' ? [[sx, sy], [sx, a], [cx, a], [cx, road + 30]]
+            : [[sx, sy], [sx, a], [cx, a], [cx, apron], [rampX, apron], [rampX, quay + 44]],
         });
       }
     }
     const ship = {x: 110, y: quay + 44, w: 620, h: 102};
     return {
-      W, H, slots, quay, rampX, cols: COLS, zoom: 1.45, car: 1.7, ship, waterW: W, shipTo: W + 80,
+      W, H, slots, quay, rampX, cols: COLS, zoom: 1.55, car: 1.48, ship, waterW: W, shipTo: W + 80,
       cranes: [], truck: road, vlad: null,
       zones: zones.map(z => ({zone: z.zone, title: [z.x0 + 52, 136], stats: [z.x0 + ZW - 14, 136], scale: {x0: z.x0 + 54, x1: z.x0 + ZW - 14, y: 398}})),
       paint(g) {
@@ -209,9 +209,17 @@
   function carShape(d) {
     const body = LENGTH[d.body] ? d.body : 'sedan';
     const l = LENGTH[body] * M, w = WIDTH[body] * M;
+    const hw = w / 2 + 3.5, hl = l / 2 + 3.5, tk = 4.5;
+    const lx = -w * 0.28, rx = w * 0.28, fy = -l / 2 + 1;
     return `
       <rect class="car-glow" x="${-w / 2 - 4}" y="${-l / 2 - 4}" width="${w + 8}" height="${l + 8}" rx="7"/>
-      <path class="beam" d="M${-w / 2 + 2} ${-l / 2 + 1} L${-w / 2 - 10} ${-l / 2 - 46} L${w / 2 + 10} ${-l / 2 - 46} L${w / 2 - 2} ${-l / 2 + 1} Z" fill="url(#t-beam)"/>
+      <g class="car-reticle" aria-hidden="true">
+        <path d="M${-hw} ${-hl + tk} V${-hl} H${-hw + tk} M${hw - tk} ${-hl} H${hw} V${-hl + tk} M${-hw} ${hl - tk} V${hl} H${-hw + tk} M${hw - tk} ${hl} H${hw} V${hl - tk}"/>
+      </g>
+      <g class="beam" filter="url(#t-led-blur)">
+        <path d="M${lx - 1.5} ${fy} L${lx - 9} ${fy - 40} L${lx + 6} ${fy - 40} L${lx + 1.5} ${fy} Z" fill="url(#t-led)"/>
+        <path d="M${rx - 1.5} ${fy} L${rx - 6} ${fy - 40} L${rx + 9} ${fy - 40} L${rx + 1.5} ${fy} Z" fill="url(#t-led)"/>
+      </g>
       <image href="${ASSETS}/cars/${spriteOf(d, body)}.webp?v=${V}" x="${-SPRITE.w / 2}" y="${-SPRITE.h / 2}" width="${SPRITE.w}" height="${SPRITE.h}"/>
       <g class="brake"><circle cx="${-w / 2 + 3}" cy="${l / 2 - 1}" r="3" fill="url(#t-tail)"/><circle cx="${w / 2 - 3}" cy="${l / 2 - 1}" r="3" fill="url(#t-tail)"/></g>
       <g class="tail"><circle cx="${-w / 2 + 3}" cy="${l / 2 - 1}" r="3.4" fill="url(#t-tail)"/><circle cx="${w / 2 - 3}" cy="${l / 2 - 1}" r="3.4" fill="url(#t-tail)"/></g>`;
@@ -248,7 +256,7 @@
   }
 
   // --- состояние сцены -----------------------------------------------------------
-  let L, svg, gYard, gCars, gShip, gTags, gChips, gBoard, gSpot, deck;
+  let L, svg, gYard, gCars, gShip, gRamp, gTags, gChips, gBoard, deck;
   const cars = new Map();        // key -> машина на сцене
   const queue = [];              // ждут заезда
   let occupied = [];             // место -> key
@@ -288,34 +296,37 @@
       <radialGradient id="t-dim-g" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${L.W * 0.3}">
         <stop offset=".25" stop-color="#05080c" stop-opacity="0"/><stop offset="1" stop-color="#05080c" stop-opacity=".62"/></radialGradient>
       <radialGradient id="t-cloud"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".6" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
-      <pattern id="t-glint" width="140" height="36" patternUnits="userSpaceOnUse">
-        <ellipse cx="20" cy="8" rx="14" ry="1.2" fill="#fff"/><ellipse cx="88" cy="20" rx="20" ry="1.4" fill="#fff"/><ellipse cx="55" cy="31" rx="10" ry="1" fill="#fff"/></pattern>
-      <clipPath id="t-water-clip"><rect y="${L.quay + 8}" width="${L.waterW || L.W}" height="${L.H - L.quay}"/></clipPath>
-      <linearGradient id="t-beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff4d6" stop-opacity=".55"/><stop offset="1" stop-color="#fff4d6" stop-opacity="0"/></linearGradient>
+      <linearGradient id="t-led" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f0f6ff" stop-opacity=".82"/><stop offset=".55" stop-color="#dbeafe" stop-opacity=".28"/><stop offset="1" stop-color="#dbeafe" stop-opacity="0"/></linearGradient>
+      <filter id="t-led-blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2"/></filter>
       <radialGradient id="t-tail"><stop offset="0" stop-color="#ff2a1a" stop-opacity=".95"/><stop offset="1" stop-color="#ff2a1a" stop-opacity="0"/></radialGradient>
       <radialGradient id="t-nav-r"><stop offset="0" stop-color="#ff3b2f"/><stop offset="1" stop-color="#ff3b2f" stop-opacity="0"/></radialGradient>
       <radialGradient id="t-nav-g"><stop offset="0" stop-color="#39ff7a"/><stop offset="1" stop-color="#39ff7a" stop-opacity="0"/></radialGradient>
       <radialGradient id="t-nav-w"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
     </defs><g class="t-yard"></g>
-    <g class="t-glints" clip-path="url(#t-water-clip)"><rect class="glint-band" x="${-L.W}" y="${L.quay}" width="${L.W * 3}" height="${L.H - L.quay}" fill="url(#t-glint)"/>
-      <rect class="glint-band b2" x="${-L.W}" y="${L.quay}" width="${L.W * 3}" height="${L.H - L.quay}" fill="url(#t-glint)" transform="translate(63 17)" opacity=".6"/></g>
-    <g class="t-ship"></g><g class="t-trucks"></g><rect class="t-dim" width="${L.W}" height="${L.H}" fill="url(#t-dim-g)"/>
+    <g class="t-ship"></g>
+    <g class="t-ramp">
+      <rect x="${L.rampX - 16}" y="${L.quay - 2}" width="32" height="50" rx="2" fill="#232831" stroke="rgba(255,255,255,.16)" stroke-width="1"/>
+      <line x1="${L.rampX - 11}" y1="${L.quay}" x2="${L.rampX - 11}" y2="${L.quay + 45}" stroke="#d3221c" stroke-width="1.4" stroke-opacity=".75"/>
+      <line x1="${L.rampX + 11}" y1="${L.quay}" x2="${L.rampX + 11}" y2="${L.quay + 45}" stroke="#d3221c" stroke-width="1.4" stroke-opacity=".75"/>
+      <line x1="${L.rampX}" y1="${L.quay + 3}" x2="${L.rampX}" y2="${L.quay + 42}" stroke="rgba(255,255,255,.32)" stroke-width="1.2" stroke-dasharray="4 4"/>
+    </g>
+    <g class="t-trucks"></g><rect class="t-dim" width="${L.W}" height="${L.H}" fill="url(#t-dim-g)"/>
     <g class="t-route-layer"></g><g class="t-chips"></g><g class="t-cars"></g><g class="t-board"></g><g class="t-cranes"></g><g class="t-clouds"></g><g class="t-tags"></g>`;
     applyStudioTheme(studioTheme);
     root.prepend(svg);
     gYard = svg.querySelector('.t-yard');
     gCars = svg.querySelector('.t-cars');
     gShip = svg.querySelector('.t-ship');
+    gRamp = svg.querySelector('.t-ramp');
     gTags = svg.querySelector('.t-tags');
     gChips = svg.querySelector('.t-chips');
     gBoard = svg.querySelector('.t-board');
-    gSpot = null;
     L.paint(gYard);
     const plate = gYard.querySelector('image');
     plate.addEventListener('load', () => svg.classList.add('ready'), {once: true});
     plate.addEventListener('error', () => svg.classList.add('ready'), {once: true});
     paintVlad();
-    if (!ship.loaded) ship.loaded = 3 + Math.floor(Math.random() * 5);
+    if (!ship.loaded) ship.loaded = 11 + Math.floor(Math.random() * 5);
     paintShip();
     occupied = new Array(L.slots.length).fill(null);
     cam.vb = null; cam.car = null; cam.follow = null;
@@ -344,8 +355,8 @@
       c.animate([{transform: `translateX(${-rx}px)`}, {transform: `translateX(${L.W + rx}px)`}],
         {duration: 70000 + i * 26000, iterations: Infinity, delay: -Math.random() * 60000});
     });
-    svg.querySelector('.glint-band').animate([{transform: 'translateX(0)'}, {transform: 'translateX(140px)'}], {duration: 16000, iterations: Infinity});
-    svg.querySelector('.glint-band.b2')?.animate([{transform: 'translate(63px, 17px)'}, {transform: 'translate(-77px, 17px)'}], {duration: 23000, iterations: Infinity});  // вторая рябь навстречу — вода мерцает
+    svg.querySelector('.glint-band')?.animate([{transform: 'translateX(0)'}, {transform: 'translateX(140px)'}], {duration: 16000, iterations: Infinity});
+    svg.querySelector('.glint-band.b2')?.animate([{transform: 'translate(63px, 17px)'}, {transform: 'translate(-77px, 17px)'}], {duration: 23000, iterations: Infinity});
   }
   // Автовоз — рендер (design/blender/port.py truck): прицеп x −86…6, кабина 7…24; в кадре 128 × 32 с центром в x = −31.
   // Масштаб — как у машин на стоянке, чтобы машина на прицепе не становилась меньше той, что стояла на месте.
@@ -447,11 +458,13 @@
     g.setAttribute('cx', car.x.toFixed(1)); g.setAttribute('cy', car.y.toFixed(1));
   }
   function setZone(zone) {
+    hideTip();
     activeZone = zone in ZONE_VIEWS ? zone : 'all';
     document.querySelectorAll('[data-port-zone]').forEach(b => b.classList.toggle('on', b.dataset.portZone === activeZone));
     if (!cam.car && svg) flyTo(fullView(), 680);
   }
   function focusOn(car) {
+    hideTip();
     if (cam.car && cam.car !== car) cam.car.g.classList.remove('focus');
     cam.car = car;
     car.g.classList.add('focus');
@@ -498,14 +511,14 @@
     svg.querySelector('.t-route-layer').replaceChildren(path, dot);
   }
 
-  // Судно — рендер 560 × 92 (кадр 640 × 152, корпус с 50-й единицы); машины на палубе — те же спрайты.
+  // Судно — детализированный Ro-Ro рендер в кадре 640 × 152 (открытая палуба x ~148..410); 18 машиномест (3 × 6)
   function paintShip() {
     const s = L.ship, k = s.w / 560;
-    const rows = 3, cols = 8, pitchX = 47 * k, pitchY = 24 * k, car = 0.82 * k;
+    const rows = 3, cols = 6, pitchX = 48 * k, pitchY = 23 * k, car = 0.76 * k;
     deck = [];
     let marks = '';
     for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
-      const x = s.x + (92 + c * pitchX / k) * k, y = s.y + s.h / 2 + (r - 1) * pitchY;
+      const x = s.x + (154 + c * pitchX / k) * k, y = s.y + s.h / 2 + (r - 1) * pitchY;
       deck.push([x, y]);
       const d = {body: pick(['sedan', 'sedan', 'suv', 'suv', 'hatch', 'van']), color: pick(Object.values(PAINTS))};
       marks += `<g class="deck-car" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(90) scale(${car.toFixed(3)})" opacity="0">${carShape(d)}</g>`;
@@ -516,15 +529,17 @@
         <path d="M${s.x + 20 * k} ${s.y + s.h * 0.2} L${s.x - 330 * k} ${s.y - s.h * 0.5} L${s.x - 330 * k} ${s.y - s.h * 0.22} Z" fill="url(#t-foam)"/>
         <path d="M${s.x + 20 * k} ${s.y + s.h * 0.8} L${s.x - 330 * k} ${s.y + s.h * 1.5} L${s.x - 330 * k} ${s.y + s.h * 1.22} Z" fill="url(#t-foam)"/>
         <path d="M${s.x + 10 * k} ${s.y + s.h * 0.38} L${s.x - 300 * k} ${s.y + s.h * 0.3} L${s.x - 300 * k} ${s.y + s.h * 0.7} L${s.x + 10 * k} ${s.y + s.h * 0.62} Z" fill="url(#t-foam)" opacity=".7"/>
-        <path class="bow-wave" d="M${s.x + 470 * k} ${s.y - s.h * 0.2} L${s.x + 566 * k} ${s.y + s.h / 2} L${s.x + 470 * k} ${s.y + s.h * 1.2}" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="${2.5 * k}" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="bow-wave" d="M${s.x + 495 * k} ${s.y - s.h * 0.16} L${s.x + 566 * k} ${s.y + s.h / 2} L${s.x + 495 * k} ${s.y + s.h * 1.16}" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="${2.5 * k}" stroke-linecap="round" stroke-linejoin="round"/>
       </g>
       <g class="ship-bob">
         <image href="${ASSETS}/ship-studio.webp?v=${V}" x="${s.x - 50 * k}" y="${s.y - 30 * k}" width="${640 * k}" height="${152 * k}"/>
         ${marks}
         <g class="ship-lights">
-          <circle cx="${s.x + 470 * k}" cy="${s.y + 3}" r="${7 * k + 3}" fill="url(#t-nav-r)"/>
-          <circle cx="${s.x + 470 * k}" cy="${s.y + s.h - 3}" r="${7 * k + 3}" fill="url(#t-nav-g)"/>
-          <circle cx="${s.x + 40 * k}" cy="${s.y + s.h / 2}" r="${9 * k + 3}" fill="url(#t-nav-w)"/>
+          <ellipse cx="${s.x + 495 * k}" cy="${s.y - 6}" rx="${18 * k}" ry="${12 * k}" fill="url(#t-nav-r)" opacity=".45"/>
+          <ellipse cx="${s.x + 495 * k}" cy="${s.y + s.h + 6}" rx="${18 * k}" ry="${12 * k}" fill="url(#t-nav-g)" opacity=".45"/>
+          <circle cx="${s.x + 495 * k}" cy="${s.y + 4}" r="${6 * k + 3}" fill="url(#t-nav-r)"/>
+          <circle cx="${s.x + 495 * k}" cy="${s.y + s.h - 4}" r="${6 * k + 3}" fill="url(#t-nav-g)"/>
+          <circle cx="${s.x + 62 * k}" cy="${s.y + s.h / 2}" r="${8 * k + 3}" fill="url(#t-nav-w)"/>
         </g>
       </g>
     </g>`;
@@ -636,12 +651,13 @@
     g.setAttribute('class', 'car');
     g.innerHTML = carShape(d);
     g.addEventListener('pointerenter', e => {
-      if (e.pointerType === 'mouse') { g.classList.add('hover'); setDockCar(car); }
+      if (e.pointerType === 'mouse') { g.classList.add('hover'); showTip(car); }
     });
     g.addEventListener('pointerleave', e => {
-      if (e.pointerType === 'mouse') g.classList.remove('hover');
+      if (e.pointerType === 'mouse') { g.classList.remove('hover'); hideTip(); }
     });
     g.addEventListener('click', () => {
+      hideTip();
       goal('car_click');
       setDockCar(car, {zoomOnMobile: true});
       drawRoute(car);
@@ -845,8 +861,9 @@
       activeDeliverCar = null;
     }
     svg?.querySelectorAll('.t-trucks .truck').forEach(el => el.remove());
+    gRamp?.classList.remove('retracted');
     if (ship.state !== 'docked') {
-      ship = {state: 'docked', x: 0, loaded: 3};
+      ship = {state: 'docked', x: 0, loaded: 11};
       paintShip();
     }
   }
@@ -911,15 +928,16 @@
           routeAt(0.5);
           emitRouteStage(d, 'шаг 03: морем из Пусана во Владивосток', false);
           ship.state = 'leaving';
+          gRamp?.classList.add('retracted');
           setTimeout(() => {
             if (mySeq !== deliverSeq) return;
             shipAway(4.8, () => {
               if (mySeq !== deliverSeq) return;
-              ship.loaded = 3;
+              ship.loaded = 10 + Math.floor(Math.random() * 5);
               ship.x = -L.ship.x - L.ship.w - 60;
               paintShip();
               done();
-              moveShip(0, 5.0, () => { if (mySeq === deliverSeq) ship.state = 'docked'; });
+              moveShip(0, 5.0, () => { if (mySeq === deliverSeq) { ship.state = 'docked'; gRamp?.classList.remove('retracted'); } });
             });
           }, reduce.matches ? 0 : 400);
         } else {
@@ -1079,8 +1097,9 @@
     try { lotHud(); } catch (e) { /* фильтр ещё не готов */ }
     const list = [...cars.values()].filter(c => c.state !== 'out');
     const kr = list.filter(c => c.d.country !== 'CN').length;
+    const filtered = typeof filterActive === 'function' && filterActive();
     const countWord = list.length % 10 === 1 && list.length % 100 !== 11 ? 'машина' : [2, 3, 4].includes(list.length % 10) && ![12, 13, 14].includes(list.length % 100) ? 'машины' : 'машин';
-    if (psbCount) psbCount.textContent = list.length ? `${list.length} авто · KR ${kr} · CN ${list.length - kr}` : '';
+    if (psbCount) psbCount.textContent = list.length ? `${filtered ? 'Фильтр: ' : ''}${list.length} на стоянке · KR ${kr} · CN ${list.length - kr}` : '';
     root.querySelector('[data-hud="count"]').textContent = `${list.length} ${countWord} на стоянке`;
   }
 
@@ -1091,8 +1110,9 @@
   function pickInitialDockCar({zoomOnMobile = false} = {}) {
     const list = parkedList();
     const hasPhoto = list.filter(c => c.d.photo);
-    const best = hasPhoto.find(c => c.d.verified_calc)
-      || hasPhoto.find(c => (c.d.year || 0) >= 2022 && c.d.turnkey && c.d.turnkey >= 1400000 && c.d.turnkey <= 3800000)
+    const best = hasPhoto.find(c => ['suv', 'sedan'].includes(c.d.body) && (c.d.year || 0) >= 2022 && (c.d.cc >= 1500 || c.d.cc === 0) && c.d.turnkey && c.d.turnkey >= 1600000 && c.d.turnkey <= 4200000)
+      || hasPhoto.find(c => c.d.verified_calc)
+      || hasPhoto.find(c => (c.d.year || 0) >= 2022 && c.d.turnkey && c.d.turnkey >= 1400000 && c.d.turnkey <= 4200000)
       || hasPhoto.find(c => (c.d.year || 0) >= 2021 && c.d.turnkey)
       || hasPhoto.find(c => c.d.turnkey)
       || hasPhoto[0]
@@ -1105,10 +1125,6 @@
     if (dockCar && dockCar !== car) dockCar.g.classList.remove('spot');
     dockCar = car;
     car.g.classList.add('spot');
-    if (gSpot) {
-      gSpot.hidden = false;
-      gSpot.setAttribute('transform', `translate(${car.x.toFixed(1)} ${car.y.toFixed(1)})`);
-    }
     if (zoomOnMobile && matchMedia('(max-width: 640px)').matches) flyTo(zoomBox(car), 560);
     if (!dockEl) return;
     const d = car.d;
@@ -1192,9 +1208,31 @@
     root.querySelector('[data-hud="status"]').textContent = text;
   }
 
-  // --- мини-карточка ----------------------------------------------------------------
+  // --- быстрая плашка при наведении (.port-tip) и мини-карточка ----------------------
+  const tipEl = document.getElementById('port-tip');
   const popEl = document.getElementById('port-pop');
   const stage = popEl.parentElement;
+  function hideTip() {
+    if (!tipEl) return;
+    tipEl.hidden = true;
+    tipEl.innerHTML = '';
+  }
+  function showTip(car) {
+    if (!tipEl || !car || car.state !== 'parked') return;
+    const d = car.d;
+    const price = d.turnkey ? `≈ ${mln(d.turnkey)}` : d.price ? `≈ ${esc(d.price)} ₽` : 'по запросу';
+    const sub = [d.country === 'CN' ? 'Китай' : 'Корея', d.mileage && `${d.mileage} км`, d.cc && `${(d.cc / 1000).toFixed(1).replace('.', ',')} л`].filter(Boolean).join(' · ');
+    tipEl.innerHTML = `<span class="pt-flag ${d.country === 'CN' ? 'cn' : 'kr'}"></span><span class="pt-txt"><b>${esc(label(d))}</b><small>${esc(sub)}</small></span><strong>${esc(price)}</strong>`;
+    tipEl.hidden = false;
+    const r = car.g.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    let left = r.left + r.width / 2 - s.left - w / 2;
+    left = Math.max(8, Math.min(s.width - w - 8, left));
+    let top = r.top - s.top - h - 10;
+    if (top < 8) top = r.bottom - s.top + 10;
+    tipEl.style.left = `${left.toFixed(1)}px`;
+    tipEl.style.top = `${top.toFixed(1)}px`;
+  }
   const pop = {car: null, pinned: false, t: 0};
   popEl.addEventListener('pointerenter', () => clearTimeout(pop.t));
   popEl.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !pop.pinned) hidePopSoon(); });
@@ -2046,6 +2084,10 @@
     filterForm.querySelector('[data-pf-budget-out]').textContent = text;
     budgetRange.setAttribute('aria-valuetext', text);
     budgetRange.style.setProperty('--fill', `${(budgetRange.value - budgetRange.min) / (budgetRange.max - budgetRange.min) * 100}%`);
+    const limit = any ? Infinity : +budgetRange.value;
+    for (const car of cars.values()) {
+      if (car.state === 'parked') car.g.classList.toggle('dimmed', !!(car.d.turnkey && car.d.turnkey > limit));
+    }
   });
   filterForm?.querySelectorAll('[data-pf-quick]').forEach(b => b.addEventListener('click', () => {
     budgetRange.value = b.dataset.pfQuick;
@@ -2068,32 +2110,46 @@
   let switching = 0;
   function switchLot(found, name) {
     const my = ++switching;
-    hidePop(); cam.follow = null; unfocus();
-    const restock = () => {
-      for (const c of [...cars.values()]) remove(c);
-      occupied.fill(null);
-      queue.length = 0;
-      const byZone = {KR: 0, CN: 0}, cap = L.slots.length / 2;
-      for (const d of found) {
-        const z = d.country === 'CN' ? 'CN' : 'KR';
-        if (byZone[z] < cap) { byZone[z]++; arrive(d, true); } else queue.push(d);
+    hidePop(); hideTip(); cam.follow = null; unfocus();
+    const filtered = typeof filterActive === 'function' && filterActive();
+    const half = Math.floor(L.slots.length / 2);
+    const cap = filtered ? half : Math.round(half * 0.85);
+    const byZone = {KR: 0, CN: 0};
+    const targetCars = [], extra = [];
+    for (const d of found) {
+      const z = d.country === 'CN' ? 'CN' : 'KR';
+      if (byZone[z] < cap) { byZone[z]++; targetCars.push(d); }
+      else extra.push(d);
+    }
+    const targetKeys = new Set(targetCars.map(d => d.key));
+    for (const c of [...cars.values()]) {
+      if (!targetKeys.has(c.d.key)) {
+        chipOff(c);
+        c.g.remove();
+        cars.delete(c.d.key);
+        if (occupied[c.slot] === c.d.key) occupied[c.slot] = null;
+      } else {
+        c.g.classList.remove('dimmed', 'car-in');
       }
-      hud();
-      pickInitialDockCar({zoomOnMobile: true});
-    };
-    if (reduce.matches || !svg.classList.contains('ready')) { restock(); return; }
+    }
+    queue.length = 0;
+    for (const d of targetCars) {
+      if (!cars.has(d.key)) {
+        arrive(d, true);
+        cars.get(d.key)?.g.classList.add('car-in');
+      }
+    }
+    queue.push(...extra);
+    hud();
+    if (dockCar && cars.has(dockCar.d.key)) setDockCar(dockCar);
+    else pickInitialDockCar({zoomOnMobile: true});
+    setZone(filter.country || 'all');
     const sign = root.querySelector('.lot-sign');
-    sign.textContent = name;
-    root.classList.add('lot-out');
-    setTimeout(() => {
-      if (my !== switching) return;
-      restock();
-      root.classList.remove('lot-out');
-      root.classList.add('lot-in');
-      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('lot-in')));
-      setTimeout(() => { if (my === switching) sign.classList.add('show'); }, 60);
-      setTimeout(() => { if (my === switching) sign.classList.remove('show'); }, 1800);
-    }, 320);
+    if (sign) {
+      sign.textContent = name;
+      sign.classList.toggle('show', filtered);
+      if (filtered) setTimeout(() => { if (my === switching) sign.classList.remove('show'); }, 1800);
+    }
   }
   const makeSel = filterForm?.querySelector('#pf-make'), modelSel = filterForm?.querySelector('#pf-model');
   let catalog = [];
@@ -2205,9 +2261,9 @@
     const matched = DATA.match ? start.filter(d => d.title.toLowerCase().includes(DATA.match.toLowerCase())) : [];
     const rest = start.filter(d => !matched.includes(d));
     updateRange([...start, ...demoPool]);
-    // сразу заполняем по 60 % мест каждой стоянки: иначе при коротких рядах одна страна занимает всё, а вторая пустует
+    // сразу заполняем по 85 % мест каждой стоянки (~17+17 из 40): плотный живой порт с запасом под новые заезды
     const room = {KR: 0, CN: 0}, later = [];
-    for (const z of Object.keys(room)) room[z] = Math.round(L.slots.filter(sl => sl.zone === z).length * 0.6);
+    for (const z of Object.keys(room)) room[z] = Math.round(L.slots.filter(sl => sl.zone === z).length * 0.85);
     for (const d of rest) {
       const z = d.country === 'CN' ? 'CN' : 'KR';
       if (room[z] > 0) { room[z]--; arrive(d, true); } else later.push(d);
