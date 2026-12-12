@@ -5,10 +5,10 @@
   const dataEl = document.getElementById('port-data');
   if (!root || !dataEl) return;
   const NS = 'http://www.w3.org/2000/svg';
-  const ASSETS = '/static/port', V = '14';  // V — поднять после перерендера
-  // Порт всегда дневной: светлая сцена продаёт лучше. Ночная подложка — только по ?night=1
+  const ASSETS = '/static/port', V = '15';  // V — поднять после перерендера
   const NIGHT = new URLSearchParams(location.search).get('night') === '1';
-  const PLATE = NIGHT ? '-night' : '';
+  let studioTheme = new URLSearchParams(location.search).get('theme') === 'day' ? 'day' : 'dusk';
+  const stageBox = root.closest('.port-stage-box');
   const DATA = JSON.parse(dataEl.textContent);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const goal = name => { if (window.ym && window.YM_ID) window.ym(window.YM_ID, 'reachGoal', name); };
@@ -119,11 +119,11 @@
     return {
       W, H, slots, quay, rampX, cols: COLS, zoom: 1.45, car: 1.7, ship, waterW: W, shipTo: W + 80,
       cranes: [], truck: road, vlad: null,
-      zones: zones.map(z => ({zone: z.zone, title: [z.x0 + 52, 136], stats: [z.x0 + ZW - 14, 136], scale: null})),
+      zones: zones.map(z => ({zone: z.zone, title: [z.x0 + 52, 136], stats: [z.x0 + ZW - 14, 136], scale: {x0: z.x0 + 54, x1: z.x0 + ZW - 14, y: 398}})),
       paint(g) {
-        g.innerHTML = `<image href="${ASSETS}/yard-route.webp?v=${V}" width="1600" height="${H}" preserveAspectRatio="none"/>
-          ${zones.map(z => `${flag(z.zone, z.x0 + 58, 136)}<text x="${z.x0 + 88}" y="136" class="t-zone">${z.zone === 'KR' ? 'КОРЕЯ · ПУСАН' : 'КИТАЙ · СУЙФЭНЬХЭ'}</text>`).join('')}
-          ${barrier(28, road, 'v')}`;
+        g.innerHTML = `<image class="yard-plate" href="${ASSETS}/yard-studio-${studioTheme}.webp?v=${V}" width="${W}" height="${H}" preserveAspectRatio="none"/>
+          ${zones.map(z => `<text x="${z.x0 + 82}" y="136" class="t-zone">${z.zone === 'KR' ? 'КОРЕЯ · ПУСАН' : 'КИТАЙ · СУЙФЭНЬХЭ'}</text>`).join('')}
+          <text x="1188" y="15" text-anchor="end" class="t-vlad-dir">ВЛАДИВОСТОК →</text>`;
       },
     };
   }
@@ -211,10 +211,10 @@
     const l = LENGTH[body] * M, w = WIDTH[body] * M;
     return `
       <rect class="car-glow" x="${-w / 2 - 4}" y="${-l / 2 - 4}" width="${w + 8}" height="${l + 8}" rx="7"/>
-      ${NIGHT ? `<path class="beam" d="M${-w / 2 + 2} ${-l / 2 + 1} L${-w / 2 - 10} ${-l / 2 - 46} L${w / 2 + 10} ${-l / 2 - 46} L${w / 2 - 2} ${-l / 2 + 1} Z" fill="url(#t-beam)"/>` : ''}
+      <path class="beam" d="M${-w / 2 + 2} ${-l / 2 + 1} L${-w / 2 - 10} ${-l / 2 - 46} L${w / 2 + 10} ${-l / 2 - 46} L${w / 2 - 2} ${-l / 2 + 1} Z" fill="url(#t-beam)"/>
       <image href="${ASSETS}/cars/${spriteOf(d, body)}.webp?v=${V}" x="${-SPRITE.w / 2}" y="${-SPRITE.h / 2}" width="${SPRITE.w}" height="${SPRITE.h}"/>
       <g class="brake"><circle cx="${-w / 2 + 3}" cy="${l / 2 - 1}" r="3" fill="url(#t-tail)"/><circle cx="${w / 2 - 3}" cy="${l / 2 - 1}" r="3" fill="url(#t-tail)"/></g>
-      ${NIGHT ? `<g class="tail"><circle cx="${-w / 2 + 3}" cy="${l / 2 - 1}" r="3.4" fill="url(#t-tail)"/><circle cx="${w / 2 - 3}" cy="${l / 2 - 1}" r="3.4" fill="url(#t-tail)"/></g>` : ''}`;
+      <g class="tail"><circle cx="${-w / 2 + 3}" cy="${l / 2 - 1}" r="3.4" fill="url(#t-tail)"/><circle cx="${w / 2 - 3}" cy="${l / 2 - 1}" r="3.4" fill="url(#t-tail)"/></g>`;
   }
 
   // --- тестовые данные (?demo=1) ------------------------------------------------
@@ -248,7 +248,7 @@
   }
 
   // --- состояние сцены -----------------------------------------------------------
-  let L, svg, gYard, gCars, gShip, gTags, gChips, gBoard, deck;
+  let L, svg, gYard, gCars, gShip, gTags, gChips, gBoard, gSpot, deck;
   const cars = new Map();        // key -> машина на сцене
   const queue = [];              // ждут заезда
   let occupied = [];             // место -> key
@@ -256,27 +256,42 @@
   let ship = {state: 'docked', x: 0, loaded: 0};
   const SPEED = 210;             // единиц сцены в секунду (динамичный ход без затягивания)
 
+  function applyStudioTheme(theme) {
+    studioTheme = theme === 'day' ? 'day' : 'dusk';
+    root.classList.toggle('studio-dusk', studioTheme === 'dusk');
+    root.classList.toggle('studio-day', studioTheme === 'day');
+    stageBox?.classList.toggle('studio-day', studioTheme === 'day');
+    if (svg) {
+      svg.classList.toggle('studio-dusk', studioTheme === 'dusk');
+      svg.classList.toggle('studio-day', studioTheme === 'day');
+      const plate = gYard?.querySelector('.yard-plate');
+      if (plate) plate.setAttribute('href', `${ASSETS}/yard-studio-${studioTheme}.webp?v=${V}`);
+    }
+    document.querySelectorAll('[data-port-theme]').forEach(b => b.classList.toggle('on', b.dataset.portTheme === studioTheme));
+  }
+
   function build() {
-    L = matchMedia('(max-width: 640px)').matches ? narrowLayout() : wideLayout();
+    L = wideLayout();
     root.style.aspectRatio = `${L.W} / ${L.H}`;
     root.querySelector('svg')?.remove();
     svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', `0 0 ${L.W} ${L.H}`);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
     svg.setAttribute('class', 'terminal-svg');
     svg.innerHTML = `<defs>
       <pattern id="t-hazard" width="16" height="8" patternUnits="userSpaceOnUse" patternTransform="skewX(-45)">
         <rect width="16" height="8" fill="#e5b53a"/><rect width="8" height="8" fill="#1d1f23"/></pattern>
       <linearGradient id="t-barrier" x1="0" y1="0" x2="0" y2="1"><stop offset=".5" stop-color="#e0251f"/><stop offset=".5" stop-color="#fff"/></linearGradient>
       <linearGradient id="t-barrier-h" x1="0" y1="0" x2="1" y2="0"><stop offset=".5" stop-color="#e0251f"/><stop offset=".5" stop-color="#fff"/></linearGradient>
-      <linearGradient id="t-foam" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <radialGradient id="t-wake"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="t-foam" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".5" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="t-wake"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       <radialGradient id="t-dim-g" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${L.W * 0.3}">
         <stop offset=".25" stop-color="#05080c" stop-opacity="0"/><stop offset="1" stop-color="#05080c" stop-opacity=".62"/></radialGradient>
-      <radialGradient id="t-cloud"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".6" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+      <radialGradient id="t-cloud"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".6" stop-color="#000" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
       <pattern id="t-glint" width="140" height="36" patternUnits="userSpaceOnUse">
         <ellipse cx="20" cy="8" rx="14" ry="1.2" fill="#fff"/><ellipse cx="88" cy="20" rx="20" ry="1.4" fill="#fff"/><ellipse cx="55" cy="31" rx="10" ry="1" fill="#fff"/></pattern>
       <clipPath id="t-water-clip"><rect y="${L.quay + 8}" width="${L.waterW || L.W}" height="${L.H - L.quay}"/></clipPath>
-      <linearGradient id="t-beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff4d6" stop-opacity=".6"/><stop offset="1" stop-color="#fff4d6" stop-opacity="0"/></linearGradient>
+      <linearGradient id="t-beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff4d6" stop-opacity=".55"/><stop offset="1" stop-color="#fff4d6" stop-opacity="0"/></linearGradient>
       <radialGradient id="t-tail"><stop offset="0" stop-color="#ff2a1a" stop-opacity=".95"/><stop offset="1" stop-color="#ff2a1a" stop-opacity="0"/></radialGradient>
       <radialGradient id="t-nav-r"><stop offset="0" stop-color="#ff3b2f"/><stop offset="1" stop-color="#ff3b2f" stop-opacity="0"/></radialGradient>
       <radialGradient id="t-nav-g"><stop offset="0" stop-color="#39ff7a"/><stop offset="1" stop-color="#39ff7a" stop-opacity="0"/></radialGradient>
@@ -286,7 +301,7 @@
       <rect class="glint-band b2" x="${-L.W}" y="${L.quay}" width="${L.W * 3}" height="${L.H - L.quay}" fill="url(#t-glint)" transform="translate(63 17)" opacity=".6"/></g>
     <g class="t-ship"></g><g class="t-trucks"></g><rect class="t-dim" width="${L.W}" height="${L.H}" fill="url(#t-dim-g)"/>
     <g class="t-route-layer"></g><g class="t-chips"></g><g class="t-cars"></g><g class="t-board"></g><g class="t-cranes"></g><g class="t-clouds"></g><g class="t-tags"></g>`;
-    if (NIGHT) svg.classList.add('night');
+    applyStudioTheme(studioTheme);
     root.prepend(svg);
     gYard = svg.querySelector('.t-yard');
     gCars = svg.querySelector('.t-cars');
@@ -294,15 +309,11 @@
     gTags = svg.querySelector('.t-tags');
     gChips = svg.querySelector('.t-chips');
     gBoard = svg.querySelector('.t-board');
+    gSpot = null;
     L.paint(gYard);
     const plate = gYard.querySelector('image');
     plate.addEventListener('load', () => svg.classList.add('ready'), {once: true});
-    plate.addEventListener('error', () => {
-      // ночной подложки нет — берём дневную
-      if (PLATE) plate.setAttribute('href', plate.getAttribute('href').replace(PLATE + '.webp', '.webp'));
-      plate.addEventListener('load', () => svg.classList.add('ready'), {once: true});
-      if (!PLATE) svg.classList.add('ready');
-    }, {once: true});
+    plate.addEventListener('error', () => svg.classList.add('ready'), {once: true});
     paintVlad();
     if (!ship.loaded) ship.loaded = 3 + Math.floor(Math.random() * 5);
     paintShip();
@@ -350,7 +361,7 @@
     }
     g.innerHTML = `<g class="truck-in" transform="scale(${truckK().toFixed(3)})">
       ${NIGHT ? '<path class="beam on" d="M14 -8 L60 -16 L60 16 L14 8 Z" fill="url(#t-beam)" transform="rotate(0)"/>' : ''}
-      <image href="${ASSETS}/truck.webp?v=${V}" x="-95" y="-16" width="128" height="32"/>${load}<g class="cab"></g></g>`;
+      <image href="${ASSETS}/truck-studio.webp?v=${V}" x="-95" y="-16" width="128" height="32"/>${load}<g class="cab"></g></g>`;
     svg.querySelector('.t-trucks').appendChild(g);
     return g;
   }
@@ -398,24 +409,30 @@
     };
   }
 
-  // --- камера: приближение к выбранной машине ---------------------------------------------
+  // --- камера: приближение к выбранной машине и переключение зон ----------------------------
   const cam = {vb: null, anim: 0, car: null, follow: null};
-  const fullView = () => [0, 0, L.W, L.H];
+  let activeZone = 'all';
+  const ZONE_VIEWS = {
+    all: () => [0, 0, L.W, L.H],
+    KR: () => [16, 60, 616, 339],
+    CN: () => [590, 60, 600, 330],
+  };
+  const fullView = () => ZONE_VIEWS[activeZone] ? ZONE_VIEWS[activeZone]() : ZONE_VIEWS.all();
   function setView(v) {
     cam.vb = v;
     svg.setAttribute('viewBox', v.map(n => n.toFixed(1)).join(' '));
-    // при приближении ценники не раздуваются: держим их экранный размер
     const k = Math.max(0.72, Math.min(1, v[2] / L.W)).toFixed(3);
     if (gChips && k !== cam.chipK) { cam.chipK = k; gChips.style.setProperty('--chip-k', k); }
   }
   function zoomBox(car) {
-    const f = L.zoom, w = L.W / f, h = L.H / f;
-    const at = popEl.classList.contains('docked') ? 0.3 : 0.5;  // справа — карточка машины
+    const isMob = matchMedia('(max-width: 640px)').matches;
+    const f = isMob ? 2.25 : L.zoom, w = L.W / f, h = L.H / f;
+    const at = popEl.classList.contains('docked') ? 0.3 : 0.5;
     return [Math.max(0, Math.min(L.W - w, car.x - w * at)), Math.max(0, Math.min(L.H - h, car.y - h / 2)), w, h];
   }
   function flyTo(target, ms = 750) {
     cancelAnimationFrame(cam.anim);
-    const from = (cam.vb || fullView()).slice(), t0 = performance.now();
+    const from = (cam.vb || [0, 0, L.W, L.H]).slice(), t0 = performance.now();
     if (reduce.matches) ms = 0;
     const tick = t => {
       const k = ms ? Math.min(1, (t - t0) / ms) : 1, e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
@@ -428,6 +445,11 @@
   function dimAt(car) {
     const g = svg.querySelector('#t-dim-g');
     g.setAttribute('cx', car.x.toFixed(1)); g.setAttribute('cy', car.y.toFixed(1));
+  }
+  function setZone(zone) {
+    activeZone = zone in ZONE_VIEWS ? zone : 'all';
+    document.querySelectorAll('[data-port-zone]').forEach(b => b.classList.toggle('on', b.dataset.portZone === activeZone));
+    if (!cam.car && svg) flyTo(fullView(), 680);
   }
   function focusOn(car) {
     if (cam.car && cam.car !== car) cam.car.g.classList.remove('focus');
@@ -447,7 +469,8 @@
     cam.car = null; cam.follow = null;
     svg.classList.remove('focused');
     svg.querySelector('.t-route-layer').replaceChildren();
-    flyTo(fullView());
+    if (matchMedia('(max-width: 640px)').matches && dockCar && dockCar.state === 'parked') flyTo(zoomBox(dockCar), 520);
+    else flyTo(fullView());
   }
   // маршрут от места стоянки через паром/автовоз до терминала Владивостока
   function drawRoute(car) {
@@ -496,7 +519,7 @@
         <path class="bow-wave" d="M${s.x + 470 * k} ${s.y - s.h * 0.2} L${s.x + 566 * k} ${s.y + s.h / 2} L${s.x + 470 * k} ${s.y + s.h * 1.2}" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="${2.5 * k}" stroke-linecap="round" stroke-linejoin="round"/>
       </g>
       <g class="ship-bob">
-        <image href="${ASSETS}/ship.webp?v=${V}" x="${s.x - 50 * k}" y="${s.y - 30 * k}" width="${640 * k}" height="${152 * k}"/>
+        <image href="${ASSETS}/ship-studio.webp?v=${V}" x="${s.x - 50 * k}" y="${s.y - 30 * k}" width="${640 * k}" height="${152 * k}"/>
         ${marks}
         <g class="ship-lights">
           <circle cx="${s.x + 470 * k}" cy="${s.y + 3}" r="${7 * k + 3}" fill="url(#t-nav-r)"/>
@@ -612,9 +635,24 @@
     const g = document.createElementNS(NS, 'g');
     g.setAttribute('class', 'car');
     g.innerHTML = carShape(d);
-    g.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') showPop(car, false); });
-    g.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !pop.pinned) hidePopSoon(); });
-    g.addEventListener('click', () => { goal('car_click'); showPop(car, true); if (pop.car === car) focusOn(car); });
+    g.addEventListener('pointerenter', e => {
+      if (e.pointerType === 'mouse') { g.classList.add('hover'); setDockCar(car); }
+    });
+    g.addEventListener('pointerleave', e => {
+      if (e.pointerType === 'mouse') g.classList.remove('hover');
+    });
+    g.addEventListener('click', () => {
+      goal('car_click');
+      setDockCar(car, {zoomOnMobile: true});
+      drawRoute(car);
+      if (matchMedia('(min-width: 900px)').matches) {
+        showPop(car, true);
+        if (pop.car === car) focusOn(car);
+      } else {
+        hidePop();
+        focusOn(car);
+      }
+    });
     g.addEventListener('dblclick', () => { if (car.d.path) openCard(car); });
     gCars.appendChild(g);
     const car = {d, g, slot: -1, state: 'new', path: null, dist: 0, len: 0, x: 0, y: 0, ang: 0, since: performance.now()};
@@ -1015,11 +1053,13 @@
       let scale = '';
       const r = range[z.zone];
       if (z.scale && r) {
-        const {x0, x1, y} = z.scale, mid = (r[0] + r[1]) / 2;
+        const {x0, x1, y} = z.scale;
         scale = `<g class="t-scale"><line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}"/>
-          ${[[x0, r[0], 'start'], [(x0 + x1) / 2, mid, 'middle'], [x1, r[1], 'end']].map(([x, v, a]) =>
-            `<line x1="${x}" x2="${x}" y1="${y - 4}" y2="${y + 4}"/><text x="${x}" y="${y + 16}" text-anchor="${a}">${short(v)} млн</text>`).join('')}
-          <text class="t-scale-cap" x="${(x0 + x1) / 2}" y="${y - 9}" text-anchor="middle">← дешевле · дороже →</text></g>`;
+          <line x1="${x0}" x2="${x0}" y1="${y - 3.5}" y2="${y + 3.5}"/>
+          <line x1="${x1}" x2="${x1}" y1="${y - 3.5}" y2="${y + 3.5}"/>
+          <text x="${x0}" y="${y + 15}" text-anchor="start">от ${short(r[0])} млн ₽</text>
+          <text x="${x1}" y="${y + 15}" text-anchor="end">до ${short(r[1])} млн ₽</text>
+          <text class="t-scale-cap" x="${(x0 + x1) / 2}" y="${y + 15}" text-anchor="middle">← дешевле · дороже →</text></g>`;
       }
       return `<text class="t-zone-sub t-stats" x="${z.stats[0]}" y="${z.stats[1]}" text-anchor="end">${stats}</text>${scale}`;
     }).join('');
@@ -1033,19 +1073,120 @@
       ? `Из всей базы: ${lotName()}`
       : 'Новые объявления в реальном времени';
   }
+  const psbCount = document.querySelector('[data-psb-count]');
   function hud() {
     board();
     try { lotHud(); } catch (e) { /* фильтр ещё не готов */ }
     const list = [...cars.values()].filter(c => c.state !== 'out');
     const kr = list.filter(c => c.d.country !== 'CN').length;
-    // на десктопе — курс, по которому посчитаны цены под ключ (сводка по зонам — на табло)
-    const r = DATA.rates || {}, f = (v, d) => v.toLocaleString('ru-RU', {minimumFractionDigits: d, maximumFractionDigits: d});
-    const rates = [r.CNY && `¥1 = ${f(r.CNY, 2)} ₽`, r.KRW && `₩1000 = ${f(r.KRW * 1000, 1)} ₽`, r.EUR && `€1 = ${f(r.EUR, 1)} ₽`].filter(Boolean);
-    root.querySelector('[data-hud="count"]').textContent = L.W < 600
-      ? `${list.length} машин · KR ${kr} · CN ${list.length - kr}`
-      : rates.length && !matchMedia('(min-width: 1241px)').matches ? `${DATA.rates_source === 'ЦБ РФ' ? 'Курс ЦБ' : 'Курс'}: ${rates.join(' · ')}`  // на планшете в шапке курса нет
-      : `${list.length} ${list.length % 10 === 1 && list.length % 100 !== 11 ? 'машина' : [2, 3, 4].includes(list.length % 10) && ![12, 13, 14].includes(list.length % 100) ? 'машины' : 'машин'} на стоянке`;  // курс — в шапке сайта
+    const countWord = list.length % 10 === 1 && list.length % 100 !== 11 ? 'машина' : [2, 3, 4].includes(list.length % 10) && ![12, 13, 14].includes(list.length % 100) ? 'машины' : 'машин';
+    if (psbCount) psbCount.textContent = list.length ? `${list.length} авто · KR ${kr} · CN ${list.length - kr}` : '';
+    root.querySelector('[data-hud="count"]').textContent = `${list.length} ${countWord} на стоянке`;
   }
+
+  // --- встроенный инспектор машины под сценой (.port-dock) + подсветка на асфальте ---
+  const dockEl = document.getElementById('port-dock');
+  let dockCar = null;
+  const parkedList = () => [...cars.values()].filter(c => c.state === 'parked').sort((a, b) => a.slot - b.slot);
+  function pickInitialDockCar({zoomOnMobile = false} = {}) {
+    const list = parkedList();
+    const hasPhoto = list.filter(c => c.d.photo);
+    const best = hasPhoto.find(c => c.d.verified_calc)
+      || hasPhoto.find(c => (c.d.year || 0) >= 2022 && c.d.turnkey && c.d.turnkey >= 1400000 && c.d.turnkey <= 3800000)
+      || hasPhoto.find(c => (c.d.year || 0) >= 2021 && c.d.turnkey)
+      || hasPhoto.find(c => c.d.turnkey)
+      || hasPhoto[0]
+      || list[0];
+    if (best) setDockCar(best, {zoomOnMobile});
+    else if (dockEl) dockEl.innerHTML = '';
+  }
+  function setDockCar(car, {zoomOnMobile = false} = {}) {
+    if (!car || car.state !== 'parked') return;
+    if (dockCar && dockCar !== car) dockCar.g.classList.remove('spot');
+    dockCar = car;
+    car.g.classList.add('spot');
+    if (gSpot) {
+      gSpot.hidden = false;
+      gSpot.setAttribute('transform', `translate(${car.x.toFixed(1)} ${car.y.toFixed(1)})`);
+    }
+    if (zoomOnMobile && matchMedia('(max-width: 640px)').matches) flyTo(zoomBox(car), 560);
+    if (!dockEl) return;
+    const d = car.d;
+    const list = parkedList();
+    const idx = Math.max(0, list.indexOf(car));
+    const specs = [
+      d.mileage && `${d.mileage} км`,
+      d.cc && `${(d.cc / 1000).toFixed(1).replace('.', ',')} л`,
+      d.hp && `${d.hp} л.с.`,
+      d.fuel && d.fuel.toLowerCase(),
+    ].filter(Boolean).join(' · ');
+    const BAR_COLS = {car: '#60a5fa', duty: '#f87171', fees: '#fbbf24', fee: '#94a3b8'};
+    const known = (d.lines || (d.demo && d.turnkey ? demoLines(d) : [])).filter(l => BAR_COLS[l.k] && l.rub);
+    const bar = known.length ? `<div class="pd-bar" aria-hidden="true">${known.map(l => `<i style="flex:${l.rub};background:${BAR_COLS[l.k]}"></i>`).join('')}</div>` : '';
+    const priceHtml = d.verified_calc && d.turnkey
+      ? `<b>${rub(d.turnkey)} ₽</b><small>во Владивостоке · расчёт менеджера</small>`
+      : d.turnkey
+        ? `<b>≈ ${mln(d.turnkey)}</b><small>во Владивостоке с растаможкой</small>`
+        : d.price ? `<b>≈ ${esc(d.price)} ₽</b><small>на площадке</small>` : `<b>по запросу</b><small>посчитает менеджер</small>`;
+    const sprite = `${ASSETS}/cars/${spriteOf(d, LENGTH[d.body] ? d.body : 'sedan')}.webp?v=${V}`;
+    dockEl.innerHTML = `
+      <div class="pd-nav">
+        <button type="button" class="pd-arrow" data-dock-nav="-1" aria-label="Предыдущая машина">←</button>
+        <span class="pd-idx">${idx + 1} / ${list.length || 1}</span>
+        <button type="button" class="pd-arrow" data-dock-nav="1" aria-label="Следующая машина">→</button>
+      </div>
+      <div class="pd-car">
+        <div class="pd-thumb"><img src="${esc(d.photo || sprite)}" alt="${esc(label(d))}" onerror="this.classList.add('img-err')"></div>
+        <div class="pd-meta">
+          <span class="pd-badge">${d.country === 'CN' ? 'Китай' : 'Корея'}${d.src ? ' · ' + esc(d.src) : ''}</span>
+          <b>${esc(label(d))}</b>
+          ${specs ? `<small>${esc(specs)}</small>` : ''}
+        </div>
+      </div>
+      <div class="pd-price">
+        ${priceHtml}
+        ${bar}
+      </div>
+      <div class="pd-acts">
+        <button type="button" class="pd-btn ghost" data-dock-route>Маршрут</button>
+        <button type="button" class="pd-btn main" data-dock-want>Рассчитать →</button>
+        ${d.path ? `<a class="pd-link" href="${esc(d.path)}" data-goal="car_open">Подробнее ↗</a>` : ''}
+      </div>`;
+  }
+  dockEl?.addEventListener('click', e => {
+    const navBtn = e.target.closest('[data-dock-nav]');
+    if (navBtn) {
+      const list = parkedList();
+      if (!list.length) return;
+      const cur = Math.max(0, list.indexOf(dockCar));
+      const next = list[(cur + Number(navBtn.dataset.dockNav) + list.length) % list.length];
+      setDockCar(next, {zoomOnMobile: true});
+      if (cam.car) focusOn(next);
+      return;
+    }
+    if (e.target.closest('[data-dock-route]') && dockCar) {
+      goal('car_route_demo');
+      deliver(dockCar, {zoom: false, switchTab: false, force: true});
+      return;
+    }
+    if (e.target.closest('[data-dock-want]') && dockCar) {
+      goal('car_want');
+      openForm(dockCar.d, dockCar);
+    }
+  });
+  document.querySelectorAll('[data-port-zone]').forEach(b => b.addEventListener('click', () => {
+    goal(`port_zone_${b.dataset.portZone}`);
+    if (cam.car) { cam.follow = null; unfocus(); }
+    setZone(b.dataset.portZone);
+  }));
+  document.querySelector('[data-port-demo]')?.addEventListener('click', () => {
+    goal('car_route_demo');
+    window.RenalPort?.demoCountry(activeZone === 'CN' ? 'cn' : 'kr');
+  });
+  document.querySelectorAll('[data-port-theme]').forEach(b => b.addEventListener('click', () => {
+    goal(`port_theme_${b.dataset.portTheme}`);
+    applyStudioTheme(b.dataset.portTheme);
+  }));
   function setStatus(on, text) {
     root.querySelector('.hud-live .dot').classList.toggle('on', on);
     root.querySelector('[data-hud="status"]').textContent = text;
@@ -1938,6 +2079,7 @@
         if (byZone[z] < cap) { byZone[z]++; arrive(d, true); } else queue.push(d);
       }
       hud();
+      pickInitialDockCar({zoomOnMobile: true});
     };
     if (reduce.matches || !svg.classList.contains('ready')) { restock(); return; }
     const sign = root.querySelector('.lot-sign');
@@ -2072,6 +2214,7 @@
     }
     queue.push(...matched.slice(0, 4), ...later, ...matched.slice(4));
     hud();
+    pickInitialDockCar({zoomOnMobile: true});
     connect();
     if (!reduce.matches) {
       feed.t = setTimeout(feed, 900);
@@ -2109,14 +2252,8 @@
       const now = !matchMedia('(max-width: 640px)').matches;
       if (now === wide) return;
       wide = now;
-      // другая раскладка: заново расставляем машины, которые стоят на терминале
-      const keep = [...cars.values()].filter(c => c.state === 'parked').map(c => c.d);
-      hidePop();
-      cars.clear();
-      ship = {state: 'docked', x: 0, loaded: 0};
-      build();
-      keep.forEach(d => arrive(d, true));
-      hud();
+      if (!wide && dockCar && dockCar.state === 'parked') flyTo(zoomBox(dockCar), 350);
+      else if (wide && !cam.car) flyTo(fullView(), 350);
     });
   }
 

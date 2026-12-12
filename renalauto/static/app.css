@@ -3270,3 +3270,147 @@ body.port-page .top-mob-cta { display: none; }
 .fc-form .thanks-max { color: rgba(255,255,255,.85); }
 @media (max-width: 860px) { .final-cta .fc { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .fc-form { padding: 16px; } }
+
+/* ===================================================================================================
+   Port Studio (2026-12-12): архитектурный терминал-шоурум, зум зон, Вечер/День и инспектор .port-dock
+   =================================================================================================== */
+
+.port-scene-wrap .terminal-svg { filter: none; display: block; width: 100%; height: 100%; }
+.port-scene-wrap .terminal-hud { display: none !important; }
+.port-scene-wrap .terminal { background: #14171d; }
+
+/* Шкала цен и типографика зон внутри архитектурного терминала */
+.port-scene-wrap .t-board { display: block !important; pointer-events: none; }
+.port-scene-wrap .t-board .t-stats { display: none !important; }
+.port-scene-wrap .t-board .t-scale line { stroke: rgba(255,255,255,.22); stroke-width: 1; }
+.port-scene-wrap .t-board .t-scale text { font: 600 9.5px/1 Onest, system-ui, sans-serif; fill: rgba(255,255,255,.72); letter-spacing: .01em; }
+.port-scene-wrap .t-board .t-scale .t-scale-cap { font-weight: 500; fill: rgba(255,255,255,.45); letter-spacing: .05em; }
+.terminal.studio-day .t-board .t-scale line { stroke: rgba(18,19,22,.22); }
+.terminal.studio-day .t-board .t-scale text { fill: rgba(18,19,22,.78); }
+.terminal.studio-day .t-board .t-scale .t-scale-cap { fill: rgba(18,19,22,.5); }
+.terminal .t-zone { font: 700 14.5px/1 Onest, system-ui, sans-serif; letter-spacing: .06em; }
+.terminal.studio-dusk .t-zone { fill: #f3f4f6; }
+.terminal.studio-day .t-zone { fill: #121316; }
+.terminal .t-vlad-dir { fill: rgba(255,255,255,.55); font: 700 9px/1 Onest, system-ui, sans-serif; letter-spacing: .12em; }
+.terminal.studio-day .t-vlad-dir { fill: rgba(255,255,255,.72); }
+
+/* Подсветка активной машины и оптика в вечернем режиме */
+.t-spotlight[hidden] { display: none; }
+.t-spotlight { pointer-events: none; }
+.spot-ring-outer {
+  fill: rgba(255,255,255,.04); stroke: rgba(255,255,255,.35); stroke-width: 1.4;
+  stroke-dasharray: 4 3; animation: spot-spin 18s linear infinite;
+}
+.spot-ring-inner { fill: none; stroke: rgba(211,34,28,.85); stroke-width: 1.7; }
+.terminal.studio-day .spot-ring-outer { fill: rgba(18,19,22,.06); stroke: rgba(18,19,22,.32); }
+@keyframes spot-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spot-ring-outer { animation: none; } }
+
+.terminal.studio-dusk .car image,
+.terminal.studio-dusk .deck-car image { filter: brightness(.97) contrast(1.06) drop-shadow(0 3px 5px rgba(0,0,0,.72)); }
+.terminal.studio-day .car image,
+.terminal.studio-day .deck-car image { filter: drop-shadow(0 2px 3px rgba(0,0,0,.42)); }
+.terminal.studio-dusk .ship-lights { display: inline; animation: nav-blink 2.4s ease-in-out infinite; }
+.terminal.studio-dusk .car.moving .beam,
+.terminal.studio-dusk .car.moving .tail { display: inline; }
+.terminal .car.spot .car-glow { stroke: rgba(255,255,255,.8); stroke-width: 1.6; }
+
+/* Верхняя студийная панель управления (.psb-bar) */
+.psb-bar { gap: 10px 14px; padding: 4px 4px 10px; }
+.psb-info { display: inline-flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.psb-count { font: 600 12.5px/1 Onest, system-ui, sans-serif; color: rgba(255,255,255,.6); font-variant-numeric: tabular-nums; }
+.psb-zones, .psb-theme {
+  display: inline-flex; padding: 3px; border-radius: 999px;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.11);
+}
+.psb-zones button, .psb-theme button {
+  appearance: none; border: 0; background: transparent; color: rgba(255,255,255,.72);
+  padding: 6px 12px; border-radius: 999px; font: 600 12.5px/1 Onest, system-ui, sans-serif;
+  cursor: pointer; white-space: nowrap; transition: background .15s, color .15s;
+}
+.psb-zones button:hover, .psb-theme button:hover { color: #fff; }
+.psb-zones button.on, .psb-theme button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.psb-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.psb-demo {
+  appearance: none; height: 32px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08);
+  color: #fff; font: 600 12.5px/1 Onest, system-ui, sans-serif; cursor: pointer;
+  white-space: nowrap; transition: background .15s, border-color .15s;
+}
+.psb-demo:hover { background: var(--accent); border-color: var(--accent); }
+
+/* Встроенный инспектор выбранной машины под сценой (.port-dock) */
+.port-dock:empty { display: none; }
+.port-dock {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.3fr) minmax(0, .95fr) auto;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255,255,255,.045);
+  border: 1px solid rgba(255,255,255,.1);
+  color: #f3f4f6;
+}
+.pd-nav { display: inline-flex; align-items: center; gap: 6px; }
+.pd-arrow {
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.16);
+  background: rgba(255,255,255,.06); color: #fff; font: 600 15px/1 Onest, system-ui, sans-serif;
+  cursor: pointer; transition: background .15s, border-color .15s;
+}
+.pd-arrow:hover { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.4); }
+.pd-idx { min-width: 44px; text-align: center; font: 600 12px/1 Onest, system-ui, sans-serif; color: rgba(255,255,255,.58); font-variant-numeric: tabular-nums; }
+.pd-car { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pd-thumb {
+  width: 88px; height: 58px; border-radius: 10px; overflow: hidden; flex: 0 0 auto;
+  background: #232730 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 60' fill='none'%3E%3Cpath d='M22 40h76m-64 0 8-14h32l12 14' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='38' cy='42' r='6' stroke='%236b7280' stroke-width='2.5'/%3E%3Ccircle cx='82' cy='42' r='6' stroke='%236b7280' stroke-width='2.5'/%3E%3C/svg%3E") center / 54px no-repeat;
+  border: 1px solid rgba(255,255,255,.1);
+}
+.pd-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pd-thumb img.img-err { opacity: 0; }
+.pd-meta { display: grid; gap: 2px; min-width: 0; }
+.pd-badge { font: 600 10.5px/1 Onest, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; color: rgba(255,255,255,.56); white-space: nowrap; }
+.pd-meta b { font: 650 15.5px/1.2 Onest, system-ui, sans-serif; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pd-meta small { font-size: 12.5px; color: rgba(255,255,255,.64); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pd-price { display: grid; gap: 4px; min-width: 0; }
+.pd-price b { font: 700 19px/1.1 Onest, system-ui, sans-serif; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pd-price small { font-size: 11.5px; color: rgba(255,255,255,.58); white-space: nowrap; }
+.pd-bar { display: flex; gap: 2px; height: 4px; border-radius: 999px; overflow: hidden; margin-top: 2px; }
+.pd-acts { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.pd-btn {
+  appearance: none; height: 38px; padding: 0 14px; border-radius: 11px;
+  font: 600 13.5px/1 Onest, system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+  transition: background .15s, border-color .15s, transform .15s;
+}
+.pd-btn.main { border: 0; background: #fff; color: var(--ink); }
+.pd-btn.main:hover { background: #eceae4; }
+.pd-btn.ghost { border: 1px solid rgba(255,255,255,.18); background: transparent; color: rgba(255,255,255,.88); }
+.pd-btn.ghost:hover { border-color: #fff; color: #fff; }
+.pd-link { font: 600 13px/1 Onest, system-ui, sans-serif; color: rgba(255,255,255,.72); text-decoration: none; white-space: nowrap; padding: 6px 4px; }
+.pd-link:hover { color: #fff; text-decoration: none; }
+
+@media (max-width: 1080px) {
+  .port-dock { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .pd-acts { grid-column: 1 / -1; justify-content: flex-end; }
+}
+@media (max-width: 640px) {
+  .port-hero .terminal, .port-scene-wrap .terminal {
+    width: 100% !important;
+    aspect-ratio: 16 / 10 !important;
+    max-height: none;
+  }
+  .psb-bar { padding: 4px 2px 8px; gap: 6px 8px; }
+  .psb-bar .view-switch { display: none; }
+  .psb-zones { order: 3; width: 100%; justify-content: space-between; }
+  .psb-zones button { flex: 1; padding: 6px 8px; font-size: 12px; text-align: center; }
+  .psb-tools { width: 100%; justify-content: space-between; margin-left: 0; }
+  .psb-demo { font-size: 12px; padding: 0 10px; height: 30px; }
+  .psb-theme button { padding: 5px 9px; font-size: 12px; }
+  .port-dock { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; }
+  .pd-nav { justify-content: space-between; order: 3; }
+  .pd-car { order: 1; }
+  .pd-price { order: 2; }
+  .pd-acts { order: 4; display: grid; grid-template-columns: auto 1fr auto; width: 100%; }
+  .pd-acts .pd-btn.main { width: 100%; }
+}

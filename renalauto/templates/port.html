@@ -74,14 +74,26 @@
     <div class="port-stage-box">
       <div class="psb-bar">
         <div class="psb-info">
-          <span class="psb-tag">Живая стоянка · Корея и Китай</span>
-          <span class="psb-hint">Нажмите на любую машину — покажем цену с растаможкой и маршрут</span>
+          <span class="psb-tag">Живой терминал</span>
+          <span class="psb-count" data-psb-count></span>
         </div>
-        {{ view_switch('lot') }}
+        <div class="psb-zones" role="group" aria-label="Обзор зоны терминала">
+          <button type="button" class="on" data-port-zone="all">Весь порт</button>
+          <button type="button" data-port-zone="KR">Корея</button>
+          <button type="button" data-port-zone="CN">Китай</button>
+        </div>
+        <div class="psb-tools">
+          <button type="button" class="psb-demo" data-port-demo title="Показать погрузку на паром или автовоз">▶ Погрузка</button>
+          <div class="psb-theme" role="group" aria-label="Освещение терминала">
+            <button type="button" class="on" data-port-theme="dusk">Вечер</button>
+            <button type="button" data-port-theme="day">День</button>
+          </div>
+          {{ view_switch('lot') }}
+        </div>
       </div>
       <div class="port-scene-wrap">
         {# Сцена декоративная: для экранных чтецов — список машин ниже, в .sr-only #}
-        <div class="terminal" id="terminal" aria-hidden="true">
+        <div class="terminal studio-dusk" id="terminal" aria-hidden="true">
           <div class="terminal-hud">
             <span class="hud-live"><span class="dot"></span> <span data-hud="status">Объявления</span></span>
             <span class="hud-lot" data-hud="lot"></span>
@@ -94,6 +106,7 @@
         <div class="port-pop" id="port-pop" hidden></div>
         <ul class="sr-only">{% for v in cars[:12] %}<li><a href="{{ v.path }}">{{ v.title }}</a></li>{% endfor %}</ul>
       </div>
+      <div class="port-dock" id="port-dock" data-port-dock aria-live="polite"></div>
     </div>
 
     {% if stock %}
